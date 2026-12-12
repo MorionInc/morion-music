@@ -2801,7 +2801,7 @@ function renderRequest(){
         '<div class="form-acts"><button class="btn wide" type="submit">' + (cur && futureWishes(cur).length ? "変更を保存する" : "この内容で申請する") + "</button>" +
         '<span class="form-msg" role="status">' + esc(REQ.msg) + "</span></div>" +
       "</form>" +
-      '<p class="req-hint">何度でも変更できます。決まった日程は「今後のレッスン」に表示されます。</p>' +
+      '<p class="req-hint">決まった日程は「今後のレッスン」に表示されます。</p>' +
     "</div>";
     REQ.msg = "";
     renderWishList();
