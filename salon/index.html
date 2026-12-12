@@ -1300,6 +1300,46 @@ const LINKS = {
   .adm-acts{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-top:6px}
   .adm-msg{font-size:.82rem;color:var(--green)}
   .adm-msg.err{color:#a8624a}
+  .adm-msg.dirty{color:var(--gold);font-weight:700}
+
+  /* ── 操作の結果の知らせ ──
+     押したボタンは「保存しています…」→「✓ 保存しました」と変わり、
+     あわせて画面の下に結果を数秒間表示する */
+  .btn.busy,.btn-ghost.busy{opacity:.8;cursor:progress}
+  .btn.done{background:var(--green-dark)}
+  .btn-ghost.done{border-style:solid;border-color:var(--green);background:var(--green-light);font-weight:700}
+  #toast{
+    position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));z-index:400;
+    transform:translate(-50%,16px);opacity:0;pointer-events:none;
+    display:flex;align-items:center;gap:10px;width:max-content;max-width:calc(100vw - 28px);
+    background:var(--green-dark);color:#fff;font-weight:700;font-size:.95rem;line-height:1.55;
+    padding:13px 20px 13px 13px;border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.22);
+    transition:opacity .2s,transform .25s var(--ease);
+  }
+  #toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+  #toast .ic{flex:none;width:26px;height:26px;border-radius:50%;background:#fff;color:var(--green-dark);display:grid;place-items:center;font-size:.85rem;font-weight:700}
+  #toast.err{background:#8e4f3a}
+  #toast.err .ic{color:#8e4f3a}
+  #toast.info{background:#4a4238}
+  #toast.info .ic{color:#4a4238;font-family:Georgia,serif;font-style:italic}
+
+  /* ── 会員の画面のプレビュー（管理者用） ──
+     表示しているあいだ、画面の下に帯を出す。帯のボタンで管理に戻る */
+  #pv-bar{
+    position:fixed;left:0;right:0;bottom:0;z-index:350;background:#4a4238;color:#fff;
+    padding:10px 16px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -4px 18px rgba(0,0,0,.18);
+  }
+  #pv-bar[hidden]{display:none}
+  #pv-bar .in{max-width:1040px;margin:0 auto;display:flex;align-items:center;gap:12px}
+  #pv-bar p{flex:1;min-width:0;font-size:.88rem;line-height:1.5;margin:0}
+  #pv-bar p b{display:block;font-size:.95rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #pv-bar small{display:block;font-size:.74rem;opacity:.85}
+  #pv-bar .btn{background:#fff;color:var(--green-dark);flex:none;min-height:42px}
+  body.pv{padding-bottom:84px}
+  body.pv #logout{display:none}
+  body.pv #toast{bottom:calc(92px + env(safe-area-inset-bottom))}
+  .pv-open{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:0 0 18px;font-weight:700;padding:10px 14px}
+  .pv-open svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 
   /* ====== 欠席の連絡・レッスン日程の申請・スタジオレンタル（会員側） ====== */
   .sec-head{scroll-margin-top:72px}
@@ -1371,6 +1411,22 @@ const LINKS = {
   .pday.ro.on{box-shadow:0 0 0 2px #a8624a inset}
   .req-count{font-size:.86rem;color:#5c564c;margin-bottom:12px}
   .req-hint{font-size:.78rem;color:var(--muted);line-height:1.7;margin-top:12px}
+  /* 曜日が決まっていない会員：希望の日と時間を選ぶ */
+  .pdays.wish .pday[aria-pressed="true"]{background:var(--green);border-color:var(--green)}
+  .wish-h{font-size:.86rem;font-weight:700;color:var(--green-dark);margin:2px 0 8px}
+  .wish-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:10px 0;border-top:1px solid var(--line)}
+  .wish-row:last-child{border-bottom:1px solid var(--line);margin-bottom:12px}
+  .wish-row b{font-size:.92rem;min-width:7.5em}
+  .wish-t{display:flex;align-items:center;gap:6px;white-space:nowrap}
+  .wish-t select{font:inherit;font-size:.9rem;padding:7px 6px;border:1.5px solid var(--line);border-radius:8px;background:#fff;color:var(--text)}
+  .pday.ro.hasw{background:var(--green-light);border-color:#b7cdb9;cursor:pointer}
+  .pday.ro.hasw small{visibility:visible;color:var(--green)}
+  .pday.ro.has.hasw{background:linear-gradient(135deg,var(--green-light) 50%,#f7ebe5 50%)}
+  .pday.ro small + small{margin-top:1px}
+  .nw{white-space:nowrap}
+  .req .seg{margin:6px 0 10px}
+  .req .seg button{padding:9px 18px}
+  .seg-ok{margin-left:4px;font-weight:700}
 
   .cta-card{
     display:flex;align-items:center;gap:14px;text-decoration:none;color:inherit;
@@ -1865,6 +1921,14 @@ const LINKS = {
   </div>
 </div>
 
+<!-- 管理者が会員の画面をプレビューしているあいだだけ、画面の下に出る帯 -->
+<div id="pv-bar" hidden>
+  <div class="in">
+    <p><b><span id="pv-name"></span> 様の画面</b><small>プレビュー中です。操作はできません。</small></p>
+    <button type="button" class="btn" id="pv-exit">管理に戻る</button>
+  </div>
+</div>
+
 <header>
   <div class="head-inner">
     <a class="brand" href="#home">
@@ -2074,7 +2138,7 @@ const LINKS = {
 
     <div class="adm-pane" data-pane="members">
     <h3 class="sec-head">会員</h3>
-    <p class="adm-note">会員を追加すると、その方がご自身でパスワードを設定してログインできるようになります。レッスンの曜日は、日程の申請で選べる日に使います。駐車場を「利用する」にした会員は、レッスンごとに「利用あり」と表示され、使わない日はご本人が「利用なし」に切り替えられます（切り替えると教室にメールが届きます）。レッスン予定と再生リストは、会員ごとに開いて入力し「保存する」を押してください。これまでの記録は、会員ごとに開いた一番上にまとめて表示されます。</p>
+    <p class="adm-note">会員を追加すると、その方がご自身でパスワードを設定してログインできるようになります。レッスンの曜日を決めた会員は、その曜日の中から都合の悪い日を申請します。曜日を「決まっていない」にした会員は、ご希望の日と時間を申請します。駐車場を「利用する」にした会員は、レッスンごとに「利用あり」と表示され、使わない日はご本人が「利用なし」に切り替えられます（切り替えると教室にメールが届きます）。レッスン予定と再生リストは、会員ごとに開いて入力し「保存する」を押してください。これまでの記録は、会員ごとに開いた一番上にまとめて表示されます。</p>
     <form class="adm-add" id="adm-add">
       <input name="name" placeholder="お名前" required>
       <input name="email" type="email" placeholder="メールアドレス" required>
@@ -2245,6 +2309,51 @@ function setBusy(form, on){
   if (b) b.disabled = !!on;
 }
 
+/* ======================= 操作の結果の知らせ =======================
+  ボタンを押したあと、処理が終わったことがはっきり分かるようにする。
+  (1) 押したボタン自体を「保存しています…」→「✓ 保存しました」に変える
+  (2) 画面の下に結果を大きく表示する（数秒で消える。うまくいかなかったときは長めに出す）
+==================================================================== */
+let toastTimer = 0;
+function toast(text, kind){                 /* kind … 省略：完了／"err"：失敗／"info"：お知らせ */
+  let el = $("#toast");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "toast"; el.setAttribute("role", "status"); el.setAttribute("aria-live", "polite");
+    el.addEventListener("click", () => el.classList.remove("show"));
+    document.body.appendChild(el);
+  }
+  el.className = kind || "";
+  el.innerHTML = '<span class="ic" aria-hidden="true">' + (kind === "err" ? "!" : kind === "info" ? "i" : "✓") + "</span><span>" + esc(text) + "</span>";
+  void el.offsetWidth;                      /* 続けて出したときも、出てくる動きを見せる */
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), kind === "err" ? 7000 : 3200);
+}
+/* ボタンを「処理中」の表示にする。終わったら btnDone（完了）か btnReset（元に戻す） */
+function btnBusy(b, label){
+  if (!b) return;
+  clearTimeout(b._t);
+  if (!b.dataset.label) b.dataset.label = b.innerHTML;
+  b.disabled = true; b.classList.remove("done"); b.classList.add("busy");
+  b.textContent = label || "保存しています…";
+}
+function btnDone(b, label){
+  if (!b) return;
+  if (!b.dataset.label) b.dataset.label = b.innerHTML;
+  b.disabled = false; b.classList.remove("busy"); b.classList.add("done");
+  b.textContent = "✓ " + (label || "保存しました");
+  clearTimeout(b._t);
+  b._t = setTimeout(() => btnReset(b), 2600);
+}
+function btnReset(b){
+  if (!b) return;
+  clearTimeout(b._t);
+  b.disabled = false; b.classList.remove("busy", "done");
+  if (b.dataset.label) { b.innerHTML = b.dataset.label; delete b.dataset.label; }
+}
+const errText = (err) => (err && err.message) || "";
+
 function renderAuth(){
   const st = SESSION.status;
   const box = $("#auth"), v = $("#auth-view");
@@ -2346,16 +2455,22 @@ $("#auth").addEventListener("submit", (e) => {
 });
 $("#logout").addEventListener("click", () => backend().signOut());
 
+/* ヘッダーのお名前、「管理」「マイレッスン」タブの表示 */
+function applyHeader(){
+  const m = SESSION.member;
+  $("#who").textContent = SESSION.status === "member" ? (m && m.name ? m.name + " 様" : (SESSION.isAdmin ? "管理者" : "")) : "";
+  $("#tab-admin").hidden = !SESSION.isAdmin;
+  $('#nav a[href="#my"]').style.display = (SESSION.status === "member" && m) ? "" : "none";
+}
+
 /* 接続部分から状態が届くたびに呼ばれる */
 window.SalonApp = {
   onSession(next){
     SESSION = next;
     if (next.status !== "out") authView = "login";
+    if (PREVIEW) clearPreview();            /* ログインの状態が変わったら、プレビューは終える */
     renderAuth();
-    const m = next.member;
-    $("#who").textContent = next.status === "member" ? (m && m.name ? m.name + " 様" : (next.isAdmin ? "管理者" : "")) : "";
-    $("#tab-admin").hidden = !next.isAdmin;
-    $('#nav a[href="#my"]').style.display = (next.status === "member" && m) ? "" : "none";
+    applyHeader();
     renderMy();
     renderRequest();
     if (next.status === "member") loadStudio();
@@ -2492,7 +2607,8 @@ document.addEventListener("submit", async (e) => {
   const msg = f.querySelector(".form-msg");
   const date = f.dataset.date;
   const data = { time: f.dataset.time || "", note: f.elements.note.value.trim(), at: new Date().toISOString() };
-  setBusy(f, true); msg.classList.remove("err"); msg.textContent = "送信しています…";
+  const sb = f.querySelector("button[type=submit]");
+  btnBusy(sb, "送信しています…"); msg.classList.remove("err"); msg.textContent = "";
   try {
     await backend().reportAbsence(date, data);
     m.absences = Object.assign({}, m.absences, { [date]: data });
@@ -2501,9 +2617,10 @@ document.addEventListener("submit", async (e) => {
       "レッスン": fmtDate(date) + " " + data.time, "連絡事項": data.note || "（なし）",
     });
     ABS_OPEN = date; renderMy(); ABS_OPEN = "";
+    toast(fmtShort(date) + "の欠席のご連絡を送信しました");
   } catch (err) {
-    msg.classList.add("err"); msg.textContent = "送信できませんでした。" + (err.message || "");
-    setBusy(f, false);
+    msg.classList.add("err"); msg.textContent = "送信できませんでした。" + errText(err);
+    btnReset(sb); toast("送信できませんでした。もう一度お試しください", "err");
   }
 });
 document.addEventListener("click", async (e) => {
@@ -2512,7 +2629,7 @@ document.addEventListener("click", async (e) => {
   const m = SESSION.member, date = b.dataset.absCancel;
   if (!m || !confirm("欠席の連絡を取り消します。よろしいですか？")) return;
   const msg = b.parentElement.querySelector(".form-msg");
-  b.disabled = true;
+  btnBusy(b, "取り消しています…");
   try {
     await backend().cancelAbsence(date);
     const rest = Object.assign({}, m.absences); delete rest[date]; m.absences = rest;
@@ -2520,9 +2637,10 @@ document.addEventListener("click", async (e) => {
       "お名前": m.name || "", "メールアドレス": SESSION.email || "", "レッスン": fmtDate(date),
     });
     ABS_OPEN = date; renderMy(); ABS_OPEN = "";
+    toast(fmtShort(date) + "の欠席の連絡を取り消しました");
   } catch (err) {
-    if (msg) { msg.classList.add("err"); msg.textContent = "取り消せませんでした。" + (err.message || ""); }
-    b.disabled = false;
+    if (msg) { msg.classList.add("err"); msg.textContent = "取り消せませんでした。" + errText(err); }
+    btnReset(b); toast("取り消せませんでした。もう一度お試しください", "err");
   }
 });
 
@@ -2551,9 +2669,11 @@ document.addEventListener("click", async (e) => {
     });
     PK_DONE = { date, text: "教室にお知らせしました。" };
     ABS_OPEN = date; renderMy(); ABS_OPEN = ""; PK_DONE = null;
+    toast(fmtShort(date) + "の駐車場を「" + (off ? "利用しない" : "利用する") + "」に変更しました");
   } catch (err) {
-    msg.classList.add("err"); msg.textContent = "送信できませんでした。" + (err.message || "");
+    msg.classList.add("err"); msg.textContent = "送信できませんでした。" + errText(err);
     box.querySelectorAll("button").forEach((x) => { x.disabled = false; });
+    toast("変更できませんでした。もう一度お試しください", "err");
   }
 });
 
@@ -2568,7 +2688,40 @@ const ymOf = (d) => d.getFullYear() + "-" + pad2(d.getMonth() + 1);
 const monthAt = (offset) => new Date(today.getFullYear(), today.getMonth() + offset, 1);
 const reqDeadline = () => new Date(today.getFullYear(), today.getMonth() + 1, 0);
 const atDate = (s) => { const d = new Date(s); return isNaN(d) ? "" : fmtShort(iso(d)); };
-const REQ = { ym: "", sel: new Set(), dirty: false, msg: "" };
+const REQ = { ym: "", sel: new Set(), dirty: false, msg: "", wishMode: false, wish: {}, wOff: 0 };
+/* 曜日が決まっていない方は、当月〜2か月先の希望日をいつでも申請できる（締切なし・明日以降の日付）（2026-12-13） */
+const WISH_MONTHS = [0, 1, 2];
+const isFuture = (ds) => parse(ds).getTime() > today.getTime();
+const futureWishes = (r) => (hasWishes(r) ? r.wishes : []).filter((w) => isFuture(w.date));
+
+/* 曜日が決まっていない会員は、都合の悪い日ではなく「希望の日と時間」を申請する（2026-12-13）。
+   保存先は同じ unavailable[年月]。{ wishes: [{ date, from, to }], days: [], note, at } の形にする。
+   from / to が空なら「指定なし」。 */
+const WISH_TIMES = { from: 9 * 60, to: 22 * 60, step: 30 };
+function wishOptions(sel, first, last){
+  let html = '<option value="">指定なし</option>';
+  for (let t = first; t <= last; t += WISH_TIMES.step) {
+    const v = Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0");
+    html += '<option value="' + v + '"' + (v === sel ? " selected" : "") + ">" + v + "</option>";
+  }
+  return html;
+}
+const wishTime = (w) => (w.from || w.to) ? (w.from || "") + "〜" + (w.to || "") : "時間の指定なし";
+/* 管理画面用：1件ずつ途中で折り返さないように並べる（HTMLを返す） */
+const wishHtml = (ws, sep) => (ws || []).map((w) => '<span class="nw">' + esc(fmtShort(w.date).replace(/^\d+月/, "") + wishTime(w)) + "</span>").join(sep || "、");
+const hasWishes = (r) => !!(r && Array.isArray(r.wishes));
+function renderWishList(){
+  const el = $("#req-wishes");
+  if (!el) return;
+  const ds = [...REQ.sel].filter(isFuture).sort();
+  if (!ds.length) { el.innerHTML = '<p class="req-hint" style="margin:0 0 14px">ご希望の日を押して選んでください。いくつでも選べます。</p>'; return; }
+  el.innerHTML = '<p class="wish-h">日にちごとに、ご都合のよい時間帯をお選びください。</p>' + ds.map((d) => {
+    const w = REQ.wish[d] || { from: "", to: "" };
+    return '<div class="wish-row" data-wish="' + d + '"><b>' + fmtShort(d) + "</b>" +
+      '<span class="wish-t"><select data-w="from" aria-label="' + fmtShort(d) + ' 何時から">' + wishOptions(w.from, WISH_TIMES.from, WISH_TIMES.to - WISH_TIMES.step) + "</select>" +
+      '<span aria-hidden="true">〜</span><select data-w="to" aria-label="' + fmtShort(d) + ' 何時まで">' + wishOptions(w.to, WISH_TIMES.from + WISH_TIMES.step, WISH_TIMES.to) + "</select></span></div>";
+  }).join("");
+}
 
 /* 会員ごとのレッスンの曜日（0=日〜6=土）。管理ページで登録する。未設定なら null */
 const WD_ORDER = [1, 2, 3, 4, 5, 6, 0];
@@ -2612,16 +2765,47 @@ function renderRequest(){
   $("#my-req-head").style.display = m ? "" : "none";
   if (!m) { box.innerHTML = ""; homeWrap.style.display = "none"; return; }
 
-  const first = monthAt(REQ_OFFSET), ym = ymOf(first);
-  const cur = (m.unavailable || {})[ym] || null;
   const wd = wdOf(m);               /* 曜日が登録されていれば、その曜日の日付だけを選べるようにする */
-  if (REQ.ym !== ym || !REQ.dirty) {
-    REQ.ym = ym; REQ.dirty = false;
-    REQ.sel = new Set((cur ? cur.days || [] : []).filter((ds) => wd === null || parse(ds).getDay() === wd));
+  const wishMode = wd === null;     /* 曜日が決まっていない方は、希望の日と時間を選ぶ */
+  const first = monthAt(wishMode ? REQ.wOff : REQ_OFFSET), ym = ymOf(first);
+  const cur = (m.unavailable || {})[ym] || null;
+  if (REQ.ym !== ym || !REQ.dirty || REQ.wishMode !== wishMode) {
+    REQ.ym = ym; REQ.dirty = false; REQ.wishMode = wishMode; REQ.wish = {};
+    if (wishMode) {
+      (hasWishes(cur) ? cur.wishes : []).forEach((w) => { REQ.wish[w.date] = { from: w.from || "", to: w.to || "" }; });
+      REQ.sel = new Set(Object.keys(REQ.wish));
+    } else {
+      REQ.sel = new Set((cur ? cur.days || [] : []).filter((ds) => parse(ds).getDay() === wd));
+    }
   }
   const mon = first.getMonth() + 1;
   const due = fmtShort(iso(reqDeadline()));
 
+  if (wishMode) {
+    const seg = '<div class="seg" role="group" aria-label="申請する月">' + WISH_MONTHS.map((o) => {
+      const done = futureWishes((m.unavailable || {})[ymOf(monthAt(o))]).length;
+      return '<button type="button" data-wmonth="' + o + '"' + (o === REQ.wOff ? ' class="on"' : "") + ">" +
+        (monthAt(o).getMonth() + 1) + "月" + (done ? '<span class="seg-ok" aria-label="申請済み">✓</span>' : "") + "</button>";
+    }).join("") + "</div>";
+    box.innerHTML = '<div class="req">' +
+      '<p class="req-lead">今月から2か月先まで、ご希望の日と時間をいつでもご申請いただけます。いただいたご希望の中から、教室でレッスン日を決めます。</p>' +
+      seg +
+      '<p class="req-state">' + (cur && futureWishes(cur).length ? "<b>" + mon + "月分 申請済み</b>（" + esc(atDate(cur.at)) + "）" : mon + "月分は、まだ申請していません") + "</p>" +
+      monthGrid(first, (ds, d, cls) => isFuture(ds)
+        ? '<button type="button" class="pday' + cls + '" data-d="' + ds + '" aria-pressed="' + (REQ.sel.has(ds) ? "true" : "false") +
+          '" aria-label="' + mon + "月" + d + '日">' + d + "<small>希望</small></button>"
+        : '<span class="pday off">' + d + "<small></small></span>").replace('class="pdays"', 'class="pdays wish"') +
+      '<div id="req-wishes"></div>' +
+      '<form id="req-form">' +
+        '<input class="f-input" type="text" name="note" maxlength="200" placeholder="そのほかのご希望（任意）" aria-label="そのほかのご希望" value="' + esc(cur ? cur.note || "" : "") + '">' +
+        '<div class="form-acts"><button class="btn wide" type="submit">' + (cur && futureWishes(cur).length ? "変更を保存する" : "この内容で申請する") + "</button>" +
+        '<span class="form-msg" role="status">' + esc(REQ.msg) + "</span></div>" +
+      "</form>" +
+      '<p class="req-hint">何度でも変更できます。決まった日程は「今後のレッスン」に表示されます。</p>' +
+    "</div>";
+    REQ.msg = "";
+    renderWishList();
+  } else {
   box.innerHTML = '<div class="req">' +
     '<p class="req-lead"><b>' + first.getFullYear() + "年" + mon + "月</b>のレッスン日を決めるため、スケジュールの合わない日がある際にはご申請ください。</p>" +
     '<p class="req-due">締切：' + due + "</p>" +
@@ -2642,39 +2826,86 @@ function renderRequest(){
   "</div>";
   REQ.msg = "";
   updateReqCount();
+  }
 
   /* ホームには、まだ申請していないあいだだけ案内を出す */
+  if (wishMode) {
+    const any = WISH_MONTHS.some((o) => futureWishes((m.unavailable || {})[ymOf(monthAt(o))]).length);
+    homeWrap.style.display = any ? "none" : "";
+    $("#home-req").innerHTML = '<a class="cta-card" href="#my" data-jump="my-req-head"><span><b>レッスンのご希望日</b>' +
+      '<span class="due">' + (monthAt(0).getMonth() + 1) + "月〜" + (monthAt(2).getMonth() + 1) + "月のご希望の日と時間をご申請ください</span></span>" +
+      '<span class="arrow" aria-hidden="true">→</span></a>';
+    return;
+  }
   homeWrap.style.display = cur ? "none" : "";
   $("#home-req").innerHTML = '<a class="cta-card" href="#my" data-jump="my-req-head"><span><b>' + mon + "月のレッスン日程</b>" +
-    '<span class="due">スケジュールの合わない日がある際にはご申請ください（' + due + "まで）</span></span>" +
+    '<span class="due">' + (wishMode ? "ご希望の日と時間をご申請ください" : "スケジュールの合わない日がある際にはご申請ください") + "（" + due + "まで）</span></span>" +
     '<span class="arrow" aria-hidden="true">→</span></a>';
 }
 $("#my-request").addEventListener("click", (e) => {
+  const mb = e.target.closest("button[data-wmonth]");
+  if (mb) {
+    const o = Number(mb.dataset.wmonth);
+    if (o === REQ.wOff) return;
+    if (REQ.dirty && !confirm("保存していない変更があります。月を切り替えると、変更は消えます。よろしいですか？")) return;
+    REQ.wOff = o; REQ.dirty = false; REQ.msg = "";
+    renderRequest();
+    return;
+  }
   const b = e.target.closest("button.pday[data-d]");
   if (!b) return;
   const on = !REQ.sel.has(b.dataset.d);
   if (on) REQ.sel.add(b.dataset.d); else REQ.sel.delete(b.dataset.d);
   b.setAttribute("aria-pressed", on ? "true" : "false");
   REQ.dirty = true;
+  if (REQ.wishMode) {
+    if (on) REQ.wish[b.dataset.d] = REQ.wish[b.dataset.d] || { from: "", to: "" }; else delete REQ.wish[b.dataset.d];
+    renderWishList();
+  }
   updateReqCount();
   const msg = $("#req-form .form-msg");
   if (msg) msg.textContent = "";
+});
+$("#my-request").addEventListener("change", (e) => {
+  const sel = e.target.closest && e.target.closest("select[data-w]");
+  if (!sel) return;
+  const d = sel.closest(".wish-row").dataset.wish;
+  REQ.wish[d] = Object.assign({ from: "", to: "" }, REQ.wish[d], { [sel.dataset.w]: sel.value });
+  REQ.dirty = true;
+  const msg = $("#req-form .form-msg");
+  if (msg) { msg.textContent = ""; msg.classList.remove("err"); }
 });
 $("#my-request").addEventListener("submit", async (e) => {
   e.preventDefault();
   const f = e.target, m = SESSION.member;
   if (!m) return;
   const msg = f.querySelector(".form-msg");
-  const data = { days: [...REQ.sel].sort(), note: f.elements.note.value.trim(), at: new Date().toISOString() };
-  setBusy(f, true); msg.classList.remove("err"); msg.textContent = "送信しています…";
+  let data;
+  if (REQ.wishMode) {
+    const ds = [...REQ.sel].sort();   /* 過ぎた日のご希望も、記録として残す */
+    const cur0 = (m.unavailable || {})[REQ.ym];
+    msg.classList.remove("err");
+    if (!ds.some(isFuture) && !futureWishes(cur0).length) { msg.classList.add("err"); msg.textContent = "ご希望の日を1日以上お選びください。"; return; }
+    const bad = ds.find((d) => { const w = REQ.wish[d] || {}; return w.from && w.to && toMin(w.to) <= toMin(w.from); });
+    if (bad) { msg.classList.add("err"); msg.textContent = fmtShort(bad) + "：「何時まで」は「何時から」よりあとの時刻にしてください。"; return; }
+    data = { wishes: ds.map((d) => ({ date: d, from: (REQ.wish[d] || {}).from || "", to: (REQ.wish[d] || {}).to || "" })),
+             days: [], note: f.elements.note.value.trim(), at: new Date().toISOString() };
+  } else {
+    data = { days: [...REQ.sel].sort(), note: f.elements.note.value.trim(), at: new Date().toISOString() };
+  }
+  const sb = f.querySelector("button[type=submit]");
+  const again = REQ.wishMode ? futureWishes((m.unavailable || {})[REQ.ym]).length > 0 : !!(m.unavailable || {})[REQ.ym];
+  const cancelAll = REQ.wishMode && !(data.wishes || []).some((w) => isFuture(w.date));
+  btnBusy(sb, "送信しています…"); msg.classList.remove("err"); msg.textContent = "";
   try {
     await backend().saveUnavailable(REQ.ym, data);
     m.unavailable = Object.assign({}, m.unavailable, { [REQ.ym]: data });
-    REQ.dirty = false; REQ.msg = "申請を受け付けました。";
+    REQ.dirty = false; REQ.msg = cancelAll ? "ご希望を取り消しました。" : again ? "変更を受け付けました。" : "申請を受け付けました。";
     renderRequest();
+    toast((parse(REQ.ym + "-01").getMonth() + 1) + "月の" + (cancelAll ? "ご希望を取り消しました" : "日程の" + (again ? "変更を受け付けました" : "申請を受け付けました")));
   } catch (err) {
-    msg.classList.add("err"); msg.textContent = "送信できませんでした。" + (err.message || "");
-    setBusy(f, false);
+    msg.classList.add("err"); msg.textContent = "送信できませんでした。" + errText(err);
+    btnReset(sb); toast("送信できませんでした。もう一度お試しください", "err");
   }
 });
 
@@ -2837,7 +3068,7 @@ document.addEventListener("click", async (e) => {
   const s = STUDIO.find((x) => x.id === (isReq ? b.dataset.stReq : b.dataset.stCancel));
   if (!s) return;
   if (!confirm(slotText(s) + (isReq ? " の予約を申請します。よろしいですか？" : " の申請を取り消します。よろしいですか？"))) return;
-  b.disabled = true;
+  btnBusy(b, isReq ? "申請しています…" : "取り消しています…");
   const who = { "お名前": m.name || "", "メールアドレス": SESSION.email || "", "日時": fmtDate(s.date) + " " + s.start + "〜" + s.end };
   try {
     if (isReq) {
@@ -2857,6 +3088,7 @@ document.addEventListener("click", async (e) => {
     STUDIO_ERR = true;
     STUDIO_MSG = (isReq ? "申請できませんでした。" : "取り消せませんでした。") + (err.message || "");
   }
+  toast(STUDIO_MSG.replace(/。$/, ""), STUDIO_ERR ? "err" : "");
   if (SESSION.isAdmin) { await loadStudio(); return; }
   renderStudio();
 });
@@ -3000,6 +3232,9 @@ function adminCard(m, open){
     '<summary><span class="what"><span class="ttl">' + cardTitle(m) + '</span><span class="sub">' + esc(m.email) + "</span></span>" +
     '<span class="chev" aria-hidden="true"></span></summary>' +
     '<div class="acc-body"><div class="acc-inner">' +
+      '<button type="button" class="btn-ghost pv-open" data-act="preview">' +
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>' +
+        "この会員の画面を見る</button>" +
       memoBox(m) +
       '<label class="field"><span>お名前</span><input data-f="name" value="' + esc(m.name || "") + '"></label>' +
       '<label class="field"><span>レッスンの曜日</span><select data-f="weekday" style="max-width:180px">' + wdOptions(wdOf(m), "決まっていない") + "</select></label>" +
@@ -3012,7 +3247,7 @@ function adminCard(m, open){
       '<div class="field"><span>レッスン予定</span><div class="lessons">' + lessons.map((l) => lessonInputRow(l, m)).join("") + "</div>" +
         '<button type="button" class="btn-ghost" data-act="add-lesson">＋ 予定を追加</button></div>' +
       '<div class="adm-acts"><button type="button" class="btn" data-act="save">保存する</button>' +
-        '<span class="adm-msg" role="status"></span>' +
+        '<span class="adm-msg card-msg" role="status"></span>' +
         '<button type="button" class="btn-danger" data-act="delete" style="margin-left:auto">この会員を削除</button></div>' +
     "</div></div></details>";
 }
@@ -3045,7 +3280,8 @@ $("#adm-add").addEventListener("submit", async (e) => {
   const email = f.elements.email.value.trim().toLowerCase();
   if (!name || !email) return;
   if (ADMIN_MEMBERS.some((m) => m.email === email)) { alert("このメールアドレスは登録済みです。"); return; }
-  setBusy(f, true);
+  const sb = f.querySelector("button[type=submit]");
+  btnBusy(sb, "追加しています…");
   try {
     const wdv = f.elements.weekday.value;
     const data = { name, weekday: /^[0-6]$/.test(wdv) ? Number(wdv) : null, playlistId: "", lessons: [], parking: f.elements.parking.value === "1" };
@@ -3053,9 +3289,23 @@ $("#adm-add").addEventListener("submit", async (e) => {
     ADMIN_MEMBERS.push(Object.assign({ email }, data));
     f.reset();
     renderAdmin(email);
-  } catch (err) { alert("追加できませんでした。" + (err.message || "")); }
-  setBusy(f, false);
+    btnDone(sb, "追加しました");
+    toast(name + " 様を会員に追加しました");
+  } catch (err) { btnReset(sb); toast("追加できませんでした。" + errText(err), "err"); }
 });
+
+/* 入力を変えたら、保存ボタンの横に「保存していない変更があります」と出す（保存し忘れを防ぐ） */
+function markDirty(el){
+  const memo = el.closest(".memo-box"), rec = el.closest(".rec"), card = el.closest("details.acc");
+  const msg = memo ? memo.querySelector(".memo-msg") : rec ? rec.querySelector(".adm-msg") : card ? card.querySelector(".card-msg") : null;
+  if (!msg) return;
+  msg.classList.remove("err"); msg.classList.add("dirty");
+  msg.textContent = "保存していない変更があります";
+}
+["#admin-list", "#admin-records"].forEach((sel) => ["input", "change"].forEach((ev) =>
+  $(sel).addEventListener(ev, (e) => {
+    if (e.target.matches && e.target.matches("input,select,textarea")) markDirty(e.target);
+  })));
 
 $("#admin-list").addEventListener("click", async (e) => {
   const btn = e.target.closest("button[data-act]");
@@ -3063,14 +3313,17 @@ $("#admin-list").addEventListener("click", async (e) => {
   const card = btn.closest("details.acc");
   const email = card.dataset.email;
   const act = btn.dataset.act;
-  const msg = card.querySelector(".adm-msg");
-  const say = (t, err) => { msg.textContent = t; msg.classList.toggle("err", !!err); };
+  const msg = card.querySelector(".card-msg");
+  const say = (t, err) => { msg.textContent = t; msg.classList.toggle("err", !!err); msg.classList.remove("dirty"); };
 
   if (act === "add-lesson") {
     card.querySelector(".lessons").insertAdjacentHTML("beforeend", lessonInputRow(null, ADMIN_MEMBERS.find((x) => x.email === email)));
+    markDirty(btn);
     return;
   }
-  if (act === "del-lesson") { btn.closest(".lrow").remove(); return; }
+  if (act === "del-lesson") { const box = btn.closest(".lessons"); btn.closest(".lrow").remove(); markDirty(box); return; }
+
+  if (act === "preview") { startPreview(email); return; }
 
   if (act === "add-memo") {
     const box = card.querySelector(".memos");
@@ -3084,14 +3337,14 @@ $("#admin-list").addEventListener("click", async (e) => {
   }
   if (act === "save-memo") {
     const mm = card.querySelector(".memo-msg");
-    const sayM = (t, err) => { mm.textContent = t; mm.classList.toggle("err", !!err); };
-    btn.disabled = true; sayM("保存しています…");
+    const sayM = (t, err) => { mm.textContent = t; mm.classList.toggle("err", !!err); mm.classList.remove("dirty"); };
+    btnBusy(btn); sayM("");
     try {
       await saveMemosOf(email, card);
       renderAdminLessons(); renderAdminRecords();
-      sayM("保存しました。");
-    } catch (err) { sayM("保存できませんでした。" + (err.message || ""), true); }
-    btn.disabled = false;
+      sayM("保存しました。"); btnDone(btn);
+      toast("レッスンの記録を保存しました");
+    } catch (err) { sayM("保存できませんでした。" + errText(err), true); btnReset(btn); toast("保存できませんでした", "err"); }
     return;
   }
 
@@ -3110,7 +3363,7 @@ $("#admin-list").addEventListener("click", async (e) => {
     const wdv = card.querySelector('[data-f="weekday"]').value;
     const data = { name: card.querySelector('[data-f="name"]').value.trim(), weekday: wdv === "" ? null : Number(wdv), playlistId: pid, lessons,
       parking: card.querySelector('[data-f="parking"]').value === "1" };
-    btn.disabled = true; say("保存しています…");
+    btnBusy(btn); say("");
     try {
       await backend().saveMember(email, data);
       if (!NOTES_ERR) await saveMemosOf(email, card);   /* 上の「レッスンの記録」に書いた分もあわせて保存する */
@@ -3118,14 +3371,18 @@ $("#admin-list").addEventListener("click", async (e) => {
       if (i >= 0) ADMIN_MEMBERS[i] = Object.assign({}, ADMIN_MEMBERS[i], data);   /* 欠席の連絡や日程の申請は残す */
       card.querySelector("summary .ttl").innerHTML = cardTitle(data);
       renderAdminRequests(); renderAdminLessons(); renderAdminRecords();
-      say("保存しました。");
-    } catch (err) { say("保存できませんでした。" + (err.message || ""), true); }
-    btn.disabled = false;
+      say("保存しました。"); btnDone(btn);
+      const mm = card.querySelector(".memo-msg");
+      if (mm && mm.classList.contains("dirty") && !NOTES_ERR) { mm.textContent = "保存しました。"; mm.classList.remove("dirty"); }
+      toast((data.name || email) + " 様の内容を保存しました");
+    } catch (err) { say("保存できませんでした。" + errText(err), true); btnReset(btn); toast("保存できませんでした", "err"); }
     return;
   }
 
   if (act === "delete") {
     if (!confirm(email + " を会員から削除します。この方はログインしても内容を見られなくなります。よろしいですか？")) return;
+    const who = (ADMIN_MEMBERS.find((x) => x.email === email) || {}).name || email;
+    btnBusy(btn, "削除しています…");
     try {
       /* この方のスタジオレンタルの申請・予約も合わせて消し、確定していた枠は空きに戻す */
       const mine = BOOKINGS.filter((b) => b.email === email);
@@ -3135,7 +3392,8 @@ $("#admin-list").addEventListener("click", async (e) => {
       mine.forEach((b) => { if (b.status === "approved") { const s = STUDIO.find((x) => x.id === b.slotId); if (s) s.booked = false; } });
       BOOKINGS = BOOKINGS.filter((b) => b.email !== email);
       renderAdmin(); renderStudio(); renderAdminStudio();
-    } catch (err) { say("削除できませんでした。" + (err.message || ""), true); }
+      toast(who + " 様を会員から削除しました");
+    } catch (err) { say("削除できませんでした。" + errText(err), true); btnReset(btn); toast("削除できませんでした", "err"); }
   }
 });
 
@@ -3210,6 +3468,10 @@ function renderAdminLessons(){
       (clash.has(x) ? '<span class="warn">時間が重なっています</span>' : "") +
       (x.m.absences && x.m.absences[x.l.date] ? '<span class="warn">欠席の連絡あり</span>' : "") +
       (un && (un.days || []).includes(x.l.date) ? '<span class="warn">ご本人の不可日</span>' : "") +
+      (hasWishes(un) && un.wishes.length ? (() => {
+        const w = un.wishes.find((v) => v.date === x.l.date);
+        return w ? '<span class="dim">ご希望：' + esc(wishTime(w)) + "</span>" : '<span class="warn">ご希望の日ではありません</span>';
+      })() : "") +
       (wd !== null && parse(x.l.date).getDay() !== wd ? '<span class="dim">通常は' + WEEK[wd] + "曜</span>" : "") +
       (x.m.parking && !(x.m.absences && x.m.absences[x.l.date])
         ? ((x.m.parkingOff || {})[x.l.date] ? '<span class="warn">駐車場：この日は利用なし</span>' : '<span class="dim">駐車場：利用あり</span>') : "");
@@ -3318,15 +3580,16 @@ $("#admin-records").addEventListener("click", async (e) => {
   if (!btn) return;
   const rec = btn.closest(".rec"), msg = rec.querySelector(".adm-msg");
   const text = rec.querySelector("textarea").value.trim();
-  btn.disabled = true; msg.classList.remove("err"); msg.textContent = "保存しています…";
+  btnBusy(btn); msg.classList.remove("err", "dirty"); msg.textContent = "";
   try {
     await saveOneMemo(rec.dataset.email, rec.dataset.date, text);
     const st = rec.querySelector(".rec-h .st");
     st.textContent = text ? "記録済み" : "未記入"; st.classList.toggle("done", !!text);
-    msg.textContent = "保存しました。";
+    msg.textContent = "保存しました。"; btnDone(btn);
     renderAdminLessons();
-  } catch (err) { msg.classList.add("err"); msg.textContent = "保存できませんでした。" + (err.message || ""); }
-  btn.disabled = false;
+    const m = ADMIN_MEMBERS.find((x) => x.email === rec.dataset.email);
+    toast((m ? nameOf(m) + " 様・" : "") + fmtShort(rec.dataset.date) + "の記録を保存しました");
+  } catch (err) { msg.classList.add("err"); msg.textContent = "保存できませんでした。" + errText(err); btnReset(btn); toast("保存できませんでした", "err"); }
 });
 
 /* ------------------------ 管理：月謝の受け取り ------------------------
@@ -3370,15 +3633,19 @@ $("#admin-fees").addEventListener("change", async (e) => {
     const fees = notesOf(email).fees = Object.assign({}, notesOf(email).fees);
     if (val) fees[ym] = val; else delete fees[ym];
     renderAdminFees();
+    const m = ADMIN_MEMBERS.find((x) => x.email === email);
+    toast((m ? nameOf(m) + " 様：" : "") + (monthAt(ADM_FEE_OFFSET).getMonth() + 1) + "月分を" + (val ? "「受け取り済み」にしました" : "「未受け取り」に戻しました"));
   } catch (err) {
     cb.checked = !cb.checked; cb.disabled = false;
     const msg = $("#fee-msg");
-    if (msg) { msg.textContent = "保存できませんでした。" + (err.message || ""); msg.classList.add("err"); }
+    if (msg) { msg.textContent = "保存できませんでした。" + errText(err); msg.classList.add("err"); }
+    toast("保存できませんでした", "err");
   }
 });
 
 /* ---------------------- 管理：レッスン日程の申請 ----------------------
-   来月分（日にちを決める月）と再来月分（申請を受け付けている月）を切り替えて見る。 */
+   今月分・来月分（日にちを決める月）・再来月分（申請を受け付けている月）を切り替えて見る。
+   曜日が決まっていない会員の希望日は、今月〜再来月のどの月にも入る。 */
 let ADM_REQ_OFFSET = today.getDate() <= 10 ? 1 : 2;
 let ADM_REQ_DAY = "";
 function renderAdminRequests(){
@@ -3386,26 +3653,30 @@ function renderAdminRequests(){
   const rows = ADMIN_MEMBERS.map((m) => ({ m, r: (m.unavailable || {})[ym] || null }))
     .sort((a, b) => String(nameOf(a.m)).localeCompare(String(nameOf(b.m)), "ja"));
   const sent = rows.filter((x) => x.r).length;
-  const who = {};
+  const who = {}, wish = {};
   rows.forEach((x) => (x.r ? x.r.days || [] : []).forEach((d) => { (who[d] = who[d] || []).push(nameOf(x.m)); }));
+  rows.forEach((x) => (hasWishes(x.r) ? x.r.wishes : []).forEach((w) => { (wish[w.date] = wish[w.date] || []).push('<span class="nw">' + esc(nameOf(x.m) + "（" + wishTime(w) + "）") + "</span>"); }));
 
-  const seg = '<div class="seg" role="group" aria-label="対象の月">' + [1, 2].map((o) =>
+  const seg = '<div class="seg" role="group" aria-label="対象の月">' + [0, 1, 2].map((o) =>
     '<button type="button" data-req-month="' + o + '"' + (o === ADM_REQ_OFFSET ? ' class="on"' : "") + ">" +
     (monthAt(o).getMonth() + 1) + "月分</button>").join("") + "</div>";
   const cal = monthGrid(first, (ds, d, cls) => {
-    const n = (who[ds] || []).length;
-    return n
-      ? '<button type="button" class="pday ro has' + cls + (ADM_REQ_DAY === ds ? " on" : "") + '" data-req-day="' + ds + '">' + d + "<small>" + n + "名</small></button>"
+    const n = (who[ds] || []).length, w = (wish[ds] || []).length;
+    return (n || w)
+      ? '<button type="button" class="pday ro' + (n ? " has" : "") + (w ? " hasw" : "") + cls + (ADM_REQ_DAY === ds ? " on" : "") + '" data-req-day="' + ds + '">' + d +
+        (w ? "<small>希望" + w + "</small>" : "") + (n ? "<small>不可" + n + "</small>" : "") + "</button>"
       : '<span class="pday ro' + cls + '">' + d + "<small></small></span>";
   });
-  const dayLine = (ADM_REQ_DAY && who[ADM_REQ_DAY])
-    ? fmtShort(ADM_REQ_DAY) + "に都合が悪い方：" + who[ADM_REQ_DAY].join("、")
-    : (Object.keys(who).length ? "色のついた日を押すと、都合が悪い方のお名前を表示します。" : "");
+  const dayLine = (ADM_REQ_DAY && (who[ADM_REQ_DAY] || wish[ADM_REQ_DAY]))
+    ? fmtShort(ADM_REQ_DAY) + "<br>" + [wish[ADM_REQ_DAY] ? "ご希望の方：" + wish[ADM_REQ_DAY].join("、") : "",
+                                     who[ADM_REQ_DAY] ? "都合が悪い方：" + who[ADM_REQ_DAY].map(esc).join("、") : ""].filter(Boolean).join("<br>")
+    : ((Object.keys(who).length || Object.keys(wish).length) ? "色のついた日を押すと、お名前を表示します（緑：ご希望　赤：都合が悪い）。" : "");
   const list = rows.map((x) =>
     '<div class="arow"><b>' + esc(nameOf(x.m)) + " 様</b>" +
-    (wdOf(x.m) === null ? "" : '<span class="dim">' + WEEK[wdOf(x.m)] + "曜</span>") +
+    '<span class="dim">' + (wdOf(x.m) === null ? "曜日なし" : WEEK[wdOf(x.m)] + "曜") + "</span>" +
     (x.r
-      ? "<span>" + ((x.r.days || []).length ? "不可日：" + esc(dayList(x.r.days)) : "不可日なし") + "</span>" +
+      ? "<span>" + (hasWishes(x.r) ? "ご希望：<br>" + wishHtml(x.r.wishes, "<br>")
+          : (x.r.days || []).length ? "不可日：" + esc(dayList(x.r.days)) : "不可日なし") + "</span>" +
         '<span class="dim">申請 ' + esc(atText(x.r.at)) + "</span>" +
         (x.r.note ? '<span class="memo">' + esc(x.r.note) + "</span>" : "")
       : '<span class="dim">申請なし</span>') +
@@ -3413,7 +3684,7 @@ function renderAdminRequests(){
 
   $("#admin-requests").innerHTML = seg +
     '<p class="adm-note">' + first.getFullYear() + "年" + (first.getMonth() + 1) + "月分　申請済み " + sent + "／" + rows.length + "名</p>" +
-    '<div class="req" style="margin-bottom:12px">' + cal + '<p class="adm-day" style="margin:0">' + esc(dayLine) + "</p></div>" +
+    '<div class="req" style="margin-bottom:12px">' + cal + '<p class="adm-day" style="margin:0">' + dayLine + "</p></div>" +
     (list || miniSoon("会員はまだ登録されていません。"));
 }
 $("#admin-requests").addEventListener("click", (e) => {
@@ -3425,9 +3696,10 @@ $("#admin-requests").addEventListener("click", (e) => {
 
 /* 会員カードの中：その方の不可日と、予定ごとの注意書き */
 function unavBox(m){
-  return '<div class="adm-unav">' + [1, 2].map((o) => {
+  return '<div class="adm-unav">' + (wdOf(m) === null ? WISH_MONTHS : [1, 2]).map((o) => {
     const f = monthAt(o), r = (m.unavailable || {})[ymOf(f)];
-    return (f.getMonth() + 1) + "月の不可日：" + (r
+    if (hasWishes(r)) return (f.getMonth() + 1) + "月のご希望：" + wishHtml(r.wishes) + (r.note ? "（" + esc(r.note) + "）" : "");
+    return (f.getMonth() + 1) + "月の" + (wdOf(m) === null ? "ご希望" : "不可日") + "：" + (r
       ? ((r.days || []).length ? esc(dayList(r.days)) : "なし") + (r.note ? "（" + esc(r.note) + "）" : "")
       : "申請なし");
   }).join("<br>") + "</div>";
@@ -3438,6 +3710,10 @@ function lessonFlag(m, date){
   if (m.absences && m.absences[date]) out.push("欠席の連絡があります");
   const r = (m.unavailable || {})[String(date).slice(0, 7)];
   if (r && (r.days || []).includes(date)) out.push("ご本人の都合が悪い日です");
+  if (hasWishes(r) && r.wishes.length) {
+    const w = r.wishes.find((v) => v.date === date);
+    if (!w) out.push("ご希望の日ではありません");
+  }
   return out.join("／");
 }
 $("#admin-list").addEventListener("change", (e) => {
@@ -3513,15 +3789,17 @@ $("#st-add").addEventListener("submit", async (e) => {
   msg.classList.remove("err");
   if (!data.date) return;
   if (toMin(data.end) <= toMin(data.start)) { msg.classList.add("err"); msg.textContent = "終了時刻は、開始時刻よりあとにしてください。"; return; }
-  setBusy(f, true); msg.textContent = "登録しています…";
+  const sb = f.querySelector("button[type=submit]");
+  btnBusy(sb, "追加しています…"); msg.textContent = "";
   try {
     const id = await backend().addStudio(data);
     STUDIO.push(Object.assign({ id }, data));
     f.elements.note.value = "";
-    msg.textContent = "登録しました。";
+    msg.textContent = slotText(data) + " を登録しました。";
     renderStudio(); renderAdminStudio();
-  } catch (err) { msg.classList.add("err"); msg.textContent = "登録できませんでした。" + (err.message || ""); }
-  setBusy(f, false);
+    btnDone(sb, "追加しました");
+    toast(slotText(data) + " を追加しました");
+  } catch (err) { msg.classList.add("err"); msg.textContent = "登録できませんでした。" + errText(err); btnReset(sb); toast("登録できませんでした", "err"); }
 });
 $("#admin-alert").addEventListener("click", (e) => {
   if (!e.target.closest("#adm-alert-btn")) return;
@@ -3535,13 +3813,14 @@ $("#admin-studio").addEventListener("click", async (e) => {
     if (!s) return;
     const bs = bookingsOf(s.id);
     if (!confirm(slotText(s) + " を削除します。" + (bs.length ? "この日時への申請・予約（" + bs.length + "件）も削除されます。" : "") + "よろしいですか？")) return;
-    del.disabled = true;
+    btnBusy(del, "削除しています…");
     try {
       await backend().deleteStudio(s.id, bs.map((b) => b.email));
       STUDIO = STUDIO.filter((x) => x.id !== s.id);
       BOOKINGS = BOOKINGS.filter((b) => b.slotId !== s.id);
       renderStudio(); renderAdminStudio();
-    } catch (err) { alert("削除できませんでした。" + (err.message || "")); del.disabled = false; }
+      toast(slotText(s) + " を削除しました");
+    } catch (err) { btnReset(del); toast("削除できませんでした。" + errText(err), "err"); }
     return;
   }
   /* 予約申請の承認・見送り・取り消し */
@@ -3562,13 +3841,15 @@ $("#admin-studio").addEventListener("click", async (e) => {
     if (!confirm((bk.name || email) + " 様の承認を取り消します。よろしいですか？")) return;
     booked = false;
   }
-  b.disabled = true;
+  btnBusy(b, "変更しています…");
   try {
     await backend().updateBookings(changes, { id: slotId, booked });
     changes.forEach((c) => { const x = BOOKINGS.find((y) => y.slotId === c.slotId && y.email === c.email); if (x) x.status = c.status; });
     s.booked = booked;
     renderStudio(); renderAdminStudio();
-  } catch (err) { alert("変更できませんでした。" + (err.message || "")); b.disabled = false; }
+    const nm = (bk.name || email) + " 様";
+    toast(to === "approved" ? nm + "の予約を承認しました" : to === "declined" ? nm + "の申請を見送りにしました" : nm + "の申請を承認待ちに戻しました");
+  } catch (err) { btnReset(b); toast("変更できませんでした。" + errText(err), "err"); }
 });
 
 /* ============================== 開講予定 ==============================
@@ -4035,6 +4316,69 @@ document.addEventListener("click", (e) => {
   animateAcc(d, !current);
 });
 
+/* ===================== 会員の画面のプレビュー（管理者用） =====================
+  会員カードの「この会員の画面を見る」で、その方がログインしたときと同じ画面を表示する。
+  表示に使うのは、管理ページで読み込んだ保存済みの内容。
+  プレビュー中は、欠席の連絡・申請などの操作はできない（管理者のアカウントで
+  書き込んでしまわないように、押しても止めて案内を出す）。
+==================================================================== */
+let PREVIEW = null;          /* { email, session, myBook } … 元の状態を覚えておく */
+function resetMemberViews(){
+  REQ.ym = ""; REQ.sel = new Set(); REQ.dirty = false; REQ.msg = ""; REQ.wOff = 0;
+  ST_MONTH = null; ST_DAY = ""; STUDIO_MSG = ""; STUDIO_ERR = false; ABS_OPEN = "";
+}
+function startPreview(email){
+  const m = ADMIN_MEMBERS.find((x) => x.email === email);
+  if (!m || PREVIEW) return;
+  PREVIEW = { email, session: SESSION, myBook: MY_BOOK };
+  const book = {};
+  BOOKINGS.filter((b) => b.email === email).forEach((b) => { book[b.slotId] = Object.assign({}, b); });
+  MY_BOOK = book;
+  SESSION = { status: "member", email, isAdmin: false, member: JSON.parse(JSON.stringify(m)) };
+  resetMemberViews();
+  document.body.classList.add("pv");
+  $("#pv-name").textContent = nameOf(m);
+  $("#pv-bar").hidden = false;
+  applyHeader();
+  renderMy(); renderRequest(); renderStudio();
+  history.pushState(null, "", "#home");
+  route();
+}
+/* 元の状態に戻すだけ（画面の移動はしない） */
+function clearPreview(){
+  if (!PREVIEW) return null;
+  const email = PREVIEW.email;
+  SESSION = PREVIEW.session; MY_BOOK = PREVIEW.myBook; PREVIEW = null;
+  resetMemberViews();
+  document.body.classList.remove("pv");
+  $("#pv-bar").hidden = true;
+  applyHeader();
+  renderMy(); renderRequest(); renderStudio();
+  return email;
+}
+/* プレビューを終えて、管理ページのその会員の欄に戻る */
+function endPreview(){
+  const email = clearPreview();
+  if (location.hash !== "#admin") history.pushState(null, "", "#admin");
+  route();
+  if (email) openMemberCard(email);
+}
+$("#pv-exit").addEventListener("click", endPreview);
+/* プレビュー中は、書き込みにつながる操作を止める（ほかの処理より先に受け取る） */
+const PV_BLOCK = "button[data-pk],button[data-abs-cancel],button[data-st-req],button[data-st-cancel],#my-request button.pday";
+document.addEventListener("click", (e) => {
+  if (!PREVIEW) return;
+  const b = e.target.closest && e.target.closest(PV_BLOCK);
+  if (!b) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  toast("プレビュー中は操作できません", "info");
+}, true);
+document.addEventListener("submit", (e) => {
+  if (!PREVIEW) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  toast("プレビュー中は操作できません", "info");
+}, true);
+
 /* ========================== タブ切り替え ========================== */
 const PAGES = ["home","my","studio","info","schedule","videos","news","lives","community","admin"];
 let JUMP = "";      /* タブを切り替えたあと、その中の特定の場所まで送るときの行き先 */
@@ -4051,6 +4395,7 @@ function applyScheduleVisibility(){
 }
 function route(){
   const hash = (location.hash || "#home").slice(1);
+  if (PREVIEW && hash === "admin") { endPreview(); return; }   /* ブラウザの「戻る」で管理に戻ったとき */
   let page = PAGES.includes(hash) ? hash : "home";
   if (page === "schedule" && !hasSchedule()) page = "home";
   if (page === "my" && !(SESSION.status === "member" && SESSION.member)) page = "home";
