@@ -2788,7 +2788,7 @@ function renderRequest(){
         (monthAt(o).getMonth() + 1) + "月" + (done ? '<span class="seg-ok" aria-label="申請済み">✓</span>' : "") + "</button>";
     }).join("") + "</div>";
     box.innerHTML = '<div class="req">' +
-      '<p class="req-lead">今月から2か月先まで、ご希望の日と時間をいつでもご申請いただけます。いただいたご希望の中から、教室でレッスン日を決めます。</p>' +
+      '<p class="req-lead">今月から2か月先まで、ご希望の日と時間をいつでもご申請いただけます。いただいたご希望の中からレッスン日を確定いたします。</p>' +
       seg +
       '<p class="req-state">' + (cur && futureWishes(cur).length ? "<b>" + mon + "月分 申請済み</b>（" + esc(atDate(cur.at)) + "）" : mon + "月分は、まだ申請していません") + "</p>" +
       monthGrid(first, (ds, d, cls) => isFuture(ds)
