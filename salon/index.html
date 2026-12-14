@@ -1258,6 +1258,9 @@ const LINKS = {
   .btn-ghost:hover{border-color:var(--green)}
   .btn-danger{border:none;background:none;color:#a8624a;font-size:.8rem;font-family:inherit;padding:11px 4px;margin:-11px -4px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
   .adm-acts{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-top:6px}
+  .email-box{margin-top:18px;padding-top:14px;border-top:1px dashed var(--line)}
+  .email-box .adm-note{margin:-2px 0 10px}
+  .btn-link{border:none;background:none;color:var(--muted);font-size:.8rem;font-family:inherit;padding:11px 4px;margin:-11px -4px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
   .adm-msg{font-size:.82rem;color:var(--green)}
   .adm-msg.err{color:#a8624a}
   .adm-msg.dirty{color:var(--gold);font-weight:700}
@@ -3209,6 +3212,7 @@ function adminCard(m, open){
       '<div class="adm-acts"><button type="button" class="btn" data-act="save">保存する</button>' +
         '<span class="adm-msg card-msg" role="status"></span>' +
         '<button type="button" class="btn-danger" data-act="delete" style="margin-left:auto">この会員を削除</button></div>' +
+      '<div class="email-box"><button type="button" class="btn-link" data-act="email">メールアドレスを変更</button></div>' +
     "</div></div></details>";
 }
 function renderAdmin(openEmail){
@@ -3256,6 +3260,7 @@ $("#adm-add").addEventListener("submit", async (e) => {
 
 /* 入力を変えたら、保存ボタンの横に「保存していない変更があります」と出す（保存し忘れを防ぐ） */
 function markDirty(el){
+  if (el.closest(".email-box")) return;   /* メールアドレスの変更欄は、カードの「保存する」とは別に扱う */
   const memo = el.closest(".memo-box"), rec = el.closest(".rec"), card = el.closest("details.acc");
   const msg = memo ? memo.querySelector(".memo-msg") : rec ? rec.querySelector(".adm-msg") : card ? card.querySelector(".card-msg") : null;
   if (!msg) return;
@@ -3336,6 +3341,45 @@ $("#admin-list").addEventListener("click", async (e) => {
       if (mm && mm.classList.contains("dirty") && !NOTES_ERR) { mm.textContent = "保存しました。"; mm.classList.remove("dirty"); }
       toast((data.name || email) + " 様の内容を保存しました");
     } catch (err) { say("保存できませんでした。" + errText(err), true); btnReset(btn); toast("保存できませんでした", "err"); }
+    return;
+  }
+
+  /* メールアドレスの変更：入力欄を開く／閉じる／変更する */
+  if (act === "email") {
+    const box = card.querySelector(".email-box");
+    box.innerHTML =
+      '<label class="field"><span>新しいメールアドレス</span><input type="email" data-f="new-email" autocomplete="off" placeholder="新しいメールアドレス"></label>' +
+      '<p class="adm-note">これまでのレッスン予定・記録・月謝・欠席や申請の内容は、すべて新しいメールアドレスに移ります。' +
+      '変更後は、古いメールアドレスではログインできません。会員の方には、新しいメールアドレスで「はじめての方（会員登録）」から、パスワードを設定し直していただくようお伝えください。</p>' +
+      '<div class="adm-acts"><button type="button" class="btn" data-act="email-go">変更する</button>' +
+      '<button type="button" class="btn-ghost" data-act="email-cancel">やめる</button>' +
+      '<span class="adm-msg email-msg" role="status"></span></div>';
+    box.querySelector("input").focus();
+    return;
+  }
+  if (act === "email-cancel") {
+    card.querySelector(".email-box").innerHTML = '<button type="button" class="btn-link" data-act="email">メールアドレスを変更</button>';
+    return;
+  }
+  if (act === "email-go") {
+    const em = card.querySelector(".email-msg");
+    const sayE = (t) => { em.textContent = t; em.classList.toggle("err", !!t); };
+    const to = card.querySelector('[data-f="new-email"]').value.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) { sayE("メールアドレスの形式をご確認ください。"); return; }
+    if (to === email) { sayE("今のメールアドレスと同じです。"); return; }
+    if (ADMIN_MEMBERS.some((x) => x.email === to)) { sayE("このメールアドレスは、ほかの会員が使っています。"); return; }
+    if (card.querySelector(".dirty")) { sayE("保存していない変更があります。先に「保存する」を押してください。"); return; }
+    const who = (ADMIN_MEMBERS.find((x) => x.email === email) || {}).name || email;
+    if (!confirm(who + " 様のメールアドレスを\n" + email + "\nから\n" + to + "\nに変更します。よろしいですか？")) return;
+    btnBusy(btn, "変更しています…"); sayE("");
+    try {
+      await backend().changeEmail(email, to);
+      ADMIN_MEMBERS.forEach((x) => { if (x.email === email) x.email = to; });
+      if (NOTES[email]) { NOTES[to] = NOTES[email]; delete NOTES[email]; }
+      BOOKINGS.forEach((b) => { if (b.email === email) b.email = to; });
+      renderAdmin(to); renderAdminStudio();
+      toast(who + " 様のメールアドレスを変更しました");
+    } catch (err) { sayE("変更できませんでした。" + errText(err)); btnReset(btn); toast("変更できませんでした", "err"); }
     return;
   }
 
@@ -4667,6 +4711,27 @@ if (window.SalonBackend) {
         if (b.status === "approved") w.update(doc(db, "studio", b.slotId), { booked: false });
       });
       w.delete(doc(db, "members", email));
+      return w.commit();
+    },
+    /* メールアドレスの変更。会員の情報・スタジオレンタルの申請・レッスンの記録と月謝を、
+       新しいアドレスへまとめて移し、古いアドレスの分を消す（一度に書き込むので、途中で止まって半端に残ることはない）。
+       ログイン用のアカウントは移せないため、会員ご本人に新しいアドレスで登録し直していただく */
+    changeEmail: async (from, to) => {
+      to = String(to).trim().toLowerCase();
+      const oldRef = doc(db, "members", from), newRef = doc(db, "members", to);
+      const [o, n] = await Promise.all([getDoc(oldRef), getDoc(newRef)]);
+      if (!o.exists()) throw new Error("変更前の会員が見つかりません。");
+      if (n.exists()) throw new Error("このメールアドレスは、ほかの会員が使っています。");
+      const [bk, nt] = await Promise.all([getDocs(collection(oldRef, "bookings")), getDoc(doc(db, "adminNotes", from))]);
+      const w = writeBatch(db);
+      w.set(newRef, o.data());
+      bk.docs.forEach((d) => {
+        const data = d.data();
+        w.set(doc(newRef, "bookings", d.id), "email" in data ? Object.assign({}, data, { email: to }) : data);
+        w.delete(d.ref);
+      });
+      if (nt.exists()) { w.set(doc(db, "adminNotes", to), nt.data()); w.delete(nt.ref); }
+      w.delete(oldRef);
       return w.commit();
     },
     /* 管理者だけのメモ（レッスンの記録・月謝の受け取り）。会員ご本人は読めない場所 adminNotes に置く */
