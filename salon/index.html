@@ -4136,8 +4136,9 @@ function autoAnnouncements(){
   Object.keys(ls).forEach((d) => out.push({
     date: d,
     title: "出演予定を更新しました",
-    body: ls[d].slice().sort((a, b) => a.date.localeCompare(b.date))
-      .map((e) => "- " + fmtShort(e.date) + "　" + e.title + (e.venue ? "（" + e.venue + "）" : "")).join("\n"),
+    /* 内容は出演情報のページで見られるので、本文は「〇月の出演情報を更新しました。」だけにする */
+    body: [...new Set(ls[d].map((e) => e.date.slice(0, 7)).sort())]
+      .map((ym) => Number(ym.slice(5)) + "月").join("・") + "の出演情報を更新しました。",
     link: { href: "#lives", label: "出演情報を見る →" },
   }));
   return out;
