@@ -41,8 +41,35 @@ var FORM_CONFIG = {
       + '&body=' + encodeURIComponent(body);
   }
 
-  /* 送信に失敗したときの案内。Googleフォームが設定されていれば最優先で出す */
-  window.showFallback = function (statusEl, form, subject, kind) {
+  /* 送信。formsubmit.co は返事まで10秒以上かかることがあるため、
+     待っている間は案内を出し、WAIT_LIMIT 秒たっても返事がなければ打ち切る（timeout として失敗扱い） */
+  var WAIT_LIMIT = 20;
+  /* 案内文が語の途中で折り返さないよう、<wbr> の位置でだけ改行する */
+  function keepWords(el){ el.style.wordBreak = 'keep-all'; el.style.overflowWrap = 'anywhere'; }
+  window.postForm = async function (form, statusEl) {
+    keepWords(statusEl);
+    statusEl.innerHTML = '送信しています。<wbr>10秒ほど<wbr>かかる場合が<wbr>ありますので、<wbr>画面を閉じずに<wbr>このまま<wbr>お待ちください。';
+    statusEl.className = 'form-status wait';
+    var ctrl = window.AbortController ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, WAIT_LIMIT * 1000);
+    try {
+      var res = await fetch('https://formsubmit.co/ajax/' + cfg.mailTo, {
+        method: 'POST', headers: { 'Accept': 'application/json' }, body: new FormData(form),
+        signal: ctrl ? ctrl.signal : undefined
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      await res.json();
+    } catch (err) {
+      if (err && err.name === 'AbortError') { var t = new Error('timeout'); t.timeout = true; throw t; }
+      throw err;
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+
+  /* 送信に失敗したときの案内。Googleフォームが設定されていれば最優先で出す。
+     timeout（返事が来なかった）のときは、届いている場合もあるため文面を変える */
+  window.showFallback = function (statusEl, form, subject, kind, timeout) {
     var g = cfg.google[kind];
     var btns = '';
     if (g) {
@@ -53,10 +80,14 @@ var FORM_CONFIG = {
          +  '入力内容をメールで送る</a>'
          +  '<a class="fb-btn fb-tel" href="' + telHref() + '">電話する ' + cfg.tel + '</a>';
 
-    statusEl.innerHTML =
-      '<strong>送信できませんでした。</strong><br>'
-      + 'ご利用のフォーム配信システムに障害が発生しています。<br>'
-      + 'お手数ですが、下記のいずれかでご連絡ください。入力内容は引き継がれます。'
+    keepWords(statusEl);
+    statusEl.innerHTML = (timeout
+      ? '<strong>送信の完了を<wbr>確認できませんでした。</strong><br>'
+        + 'フォーム配信システムの<wbr>応答が<wbr>遅れています。<wbr>送信が<wbr>届いている<wbr>場合も<wbr>ございますが、<wbr>'
+        + '念のため、<wbr>下記の<wbr>いずれかで<wbr>ご連絡ください。<wbr>入力内容は<wbr>引き継がれます。'
+      : '<strong>送信できませんでした。</strong><br>'
+        + 'ご利用の<wbr>フォーム配信システムに<wbr>障害が<wbr>発生しています。<wbr>'
+        + 'お手数ですが、<wbr>下記の<wbr>いずれかで<wbr>ご連絡ください。<wbr>入力内容は<wbr>引き継がれます。')
       + '<span class="fb-actions">' + btns + '</span>';
   };
 

@@ -823,6 +823,7 @@
   .form-status{display:none;margin-top:18px;padding:14px 18px;border-radius:8px;font-size:.92rem;text-align:center}
   .form-status.ok{display:block;background:#eaf5ea;color:#23502d;border:1px solid #bcd9bf}
   .form-status.ng{display:block;background:#fdecea;color:#8a2620;border:1px solid #f0c4bf}
+  .form-status.wait{display:block;background:#f7f3ea;color:#5c564c;border:1px solid #e5dccb}
 
   footer{background:var(--green-dark);color:#cfdacf;text-align:center;padding:28px 20px;font-size:.82rem}
   footer a{color:#cfdacf}
@@ -1465,26 +1466,19 @@ if (_cf) _cf.addEventListener('submit', async function(e){
   var status = document.getElementById('formStatus');
   btn.disabled = true;
   btn.textContent = '送信中…';
-  status.className = 'form-status';
   try{
-    var res = await fetch('https://formsubmit.co/ajax/studio@morionviolin.com', {
-      method: 'POST',
-      headers: {'Accept': 'application/json'},
-      body: new FormData(form)
-    });
-    if(!res.ok) throw new Error('HTTP ' + res.status);
-    await res.json();
+    await postForm(form, status);
     status.textContent = 'お問い合わせを送信しました。ページを移動します…';
     status.className = 'form-status ok';
     form.reset();
     location.href = '/thanks/?type=contact';
     return;
   }catch(err){
-    showFallback(status, form, '【杜音ミュージック】お問い合わせ', 'contact');
+    showFallback(status, form, '【杜音ミュージック】お問い合わせ', 'contact', err && err.timeout);
     status.className = 'form-status ng';
   }finally{
     btn.disabled = false;
-    btn.textContent = '送信する';
+    btn.textContent = 'この内容で送信する';
   }
 });
 </script>

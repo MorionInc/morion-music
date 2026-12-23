@@ -237,6 +237,7 @@
   .form-status{display:none;margin-top:16px;padding:14px 18px;border-radius:8px;font-size:.92rem;text-align:center}
   .form-status.ok{display:block;background:#eaf5ea;color:#23502d;border:1px solid #bcd9bf}
   .form-status.ng{display:block;background:#fdecea;color:#8a2620;border:1px solid #f0c4bf}
+  .form-status.wait{display:block;background:#f7f3ea;color:#5c564c;border:1px solid #e5dccb}
 
   .alt-contact{text-align:center;margin-top:26px;font-size:.92rem}
   .alt-contact a{color:#f0d9a8;font-weight:700;font-size:1.25rem;text-decoration:none}
@@ -475,20 +476,15 @@ window.addEventListener('DOMContentLoaded', function(){
     var btn = document.getElementById('bookBtn');
     var status = document.getElementById('bookStatus');
     btn.disabled = true; btn.textContent = '送信中…';
-    status.className = 'form-status';
     try{
-      var res = await fetch('https://formsubmit.co/ajax/studio@morionviolin.com', {
-        method:'POST', headers:{'Accept':'application/json'}, body:new FormData(form)
-      });
-      if(!res.ok) throw new Error('HTTP ' + res.status);
-      await res.json();
+      await postForm(form, status);
       status.textContent = 'ご予約を承りました。ページを移動します…';
       status.className = 'form-status ok';
       form.reset();
       location.href = '/thanks/?type=book';
       return;
     }catch(err){
-      showFallback(status, form, '【杜音ミュージック】体験会＆ミニコンサートのご予約', 'book');
+      showFallback(status, form, '【杜音ミュージック】体験会＆ミニコンサートのご予約', 'book', err && err.timeout);
       status.className = 'form-status ng';
     }finally{
       btn.disabled = false; btn.textContent = 'この内容で予約する';
