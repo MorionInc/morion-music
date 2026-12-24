@@ -1268,6 +1268,7 @@ const LINKS = {
   .btn-ghost:hover{border-color:var(--green)}
   .btn-danger{border:none;background:none;color:#a8624a;font-size:.8rem;font-family:inherit;padding:11px 4px;margin:-11px -4px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
   .adm-acts{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-top:6px}
+  .vnotice{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:-4px 0 16px}
   .email-box{margin-top:18px;padding-top:14px;border-top:1px dashed var(--line)}
   .email-box .adm-note{margin:-2px 0 10px}
   .btn-link{border:none;background:none;color:var(--muted);font-size:.8rem;font-family:inherit;padding:11px 4px;margin:-11px -4px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
@@ -2657,6 +2658,23 @@ function ytTitle(id){
   return fetch("https://www.youtube.com/oembed?format=json&url=" + encodeURIComponent("https://www.youtube.com/watch?v=" + id))
     .then((r) => (r.ok ? r.json() : null)).then((j) => (j && j.title) || "").catch(() => "");
 }
+/* 一度だけのお知らせ（2026-12-24）：この日に動画を追加した会員に、まだ開いていなくても
+   「レッスン動画を追加しました」を出す。お名前はそのまま書かず、暗号化した形で照合する。
+   ご本人が開いたときに1回だけ記録され（videoLog.once）、二度は出ない。until を過ぎたら何もしない。 */
+const VIDEO_NOTICE_ONCE = { id: "2026-12-24", date: "2026-12-24", until: "2027-01-31", lens: [2, 4],
+  keys: ["7b0b668b10e231c8ff022c1a07e8be2a9026b54b3a6424b806703d27611bfdb8","04707ec09cb0217ca734a98223537ab94f1f65a4c5a305de1793a8db7889122d","0e9a562cdebb6409f7eccaeaf1ebbffa03eff4f1ddd3f082a2956eda95ad18cc","49bd762202ea3e6dc1d83f0280ae75fd922c419f19c715d02f92ac8536342fd1"] };
+async function isOnceTarget(m){
+  const o = VIDEO_NOTICE_ONCE;
+  if (iso(today) > o.until || !(window.crypto && crypto.subtle)) return false;
+  const name = String(m.name || "").replace(/[\s\u3000]/g, "");
+  for (const len of o.lens) {
+    if (name.length < len) continue;
+    const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("morion-salon:" + name.slice(0, len)));
+    const hex = [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+    if (o.keys.includes(hex)) return true;
+  }
+  return false;
+}
 let VLOG_CHECKED = "";   /* この画面で確かめ終えた「会員｜再生リスト」（同じものを何度も読み取らない） */
 async function checkLessonVideos(){
   if (PREVIEW || SESSION.status !== "member" || !SESSION.member) return;
@@ -2672,7 +2690,8 @@ async function checkLessonVideos(){
   const same = log.pid === pid;
   const seen = same ? (log.seen || []) : [];
   const fresh = same ? ids.filter((id) => !seen.includes(id)) : [];
-  if (same && !fresh.length) return;                     /* 変わりなし */
+  const forced = log.once !== VIDEO_NOTICE_ONCE.id && await isOnceTarget(m);
+  if (same && !fresh.length && !forced) return;          /* 変わりなし */
 
   const day = iso(today), from = iso(new Date(today.getTime() - AUTO_ANN_DAYS * MS_DAY));
   const news = (same ? (log.news || []) : []).filter((n) => n && n.date >= from).map((n) => ({ date: n.date, videos: (n.videos || []).slice() }));
@@ -2682,11 +2701,13 @@ async function checkLessonVideos(){
     const cur = news.find((n) => n.date === day);
     if (cur) cur.videos = cur.videos.concat(add); else news.push({ date: day, videos: add });
   }
+  if (forced && !news.some((n) => n.date === VIDEO_NOTICE_ONCE.date)) news.push({ date: VIDEO_NOTICE_ONCE.date, videos: [{ id: "", title: "" }] });
   const next = { pid, seen: [...new Set(seen.concat(ids))], news };
+  if (forced || log.once) next.once = forced ? VIDEO_NOTICE_ONCE.id : log.once;
   try { await backend().saveVideoLog(next); } catch (e) { /* 保存できなくても、この画面ではお知らせを出す */ }
   if (PREVIEW || SESSION.email !== email) return;
   m.videoLog = next;
-  if (fresh.length) renderAnnouncements();
+  if (fresh.length || forced) renderAnnouncements();
 }
 
 /* ========================= 教室への通知 =========================
@@ -3383,6 +3404,14 @@ function cardTitle(m){
   return esc(m.name || "（お名前未設定）") + (wd === null ? "" : '<span class="tag wd">' + WEEK[wd] + "曜</span>") +
     (m.parking ? '<span class="tag wd">駐車場</span>' : "");
 }
+/* 「動画の追加をお知らせ」：その会員のお知らせにだけ「レッスン動画を追加しました」を出す。
+   自動のお知らせ（checkLessonVideos）と同じ記録（videoLog）に書くので、同じ動画で二重に出ることはない。 */
+function vnoticeBox(m){
+  const news = ((m.videoLog || {}).news || []).map((n) => n.date).sort();
+  const last = news.length ? news[news.length - 1] : "";
+  return '<div class="vnotice"><button type="button" class="btn-ghost" data-act="vnotice">動画の追加をお知らせ</button>' +
+    '<span class="adm-msg vn-msg" role="status">' + (last ? "前回のお知らせ：" + fmtShort(last) : "") + "</span></div>";
+}
 function adminCard(m, open){
   const pid = playlistIdOf(m.playlistId);
   const lessons = (m.lessons || []).slice().sort((a, b) => String(a.date).localeCompare(String(b.date)));
@@ -3537,6 +3566,42 @@ $("#admin-list").addEventListener("click", async (e) => {
       if (mm && mm.classList.contains("dirty") && !NOTES_ERR) { mm.textContent = "保存しました。"; mm.classList.remove("dirty"); }
       toast((data.name || email) + " 様の内容を保存しました");
     } catch (err) { say("保存できませんでした。" + errText(err), true); btnReset(btn); toast("保存できませんでした", "err"); }
+    return;
+  }
+
+  /* 動画の追加をお知らせ（再生リストを読み取り、まだお知らせしていない動画があればその題名で、なければ「追加しました」とだけ出す） */
+  if (act === "vnotice") {
+    const m = ADMIN_MEMBERS.find((x) => x.email === email);
+    const pid = m ? playlistIdOf(m.playlistId) : "";
+    const vmsg = card.querySelector(".vn-msg");
+    if (!pid) return;
+    const day = iso(today);
+    const log = m.videoLog || {};
+    if (log.pid === pid && (log.news || []).some((n) => n.date === day)) {
+      if (!confirm("今日すでにお知らせを出しています。もう一度出しますか？")) return;
+    } else if (!confirm(nameOf(m) + " 様のお知らせに「レッスン動画を追加しました」を出します。よろしいですか？")) return;
+    btnBusy(btn, "お知らせを出しています…");
+    let ids;
+    try { ids = await playlistVideoIds(pid); }
+    catch (err) { btnReset(btn); vmsg.textContent = "再生リストを読み取れませんでした。動画が「限定公開」で入っているか確認してください。"; vmsg.classList.add("err"); return; }
+    const same = log.pid === pid;
+    const seen = same ? (log.seen || []) : [];
+    const fresh = same ? ids.filter((id) => !seen.includes(id)) : [];
+    const titles = await Promise.all(fresh.map(ytTitle));
+    const from = iso(new Date(today.getTime() - AUTO_ANN_DAYS * MS_DAY));
+    const news = (same ? (log.news || []) : []).filter((n) => n && n.date >= from && n.date !== day);
+    const todays = ((same ? (log.news || []) : []).find((n) => n && n.date === day) || { videos: [] }).videos || [];
+    const videos = todays.concat(fresh.map((id, i) => ({ id, title: titles[i] })));
+    news.push({ date: day, videos: videos.length ? videos : [{ id: "", title: "" }] });
+    const next = { pid, seen: [...new Set(seen.concat(ids))], news };
+    try {
+      await backend().saveMember(email, { videoLog: next });
+      m.videoLog = next;
+      btnDone(btn, "お知らせを出しました");
+      vmsg.classList.remove("err");
+      vmsg.textContent = "前回のお知らせ：" + fmtShort(day);
+      toast(nameOf(m) + " 様にお知らせを出しました");
+    } catch (err) { btnReset(btn); toast("お知らせを出せませんでした。" + errText(err), "err"); }
     return;
   }
 
@@ -4260,7 +4325,7 @@ function autoAnnouncements(){
     if (!vs.length || !inRange(n.date)) return;
     out.push({
       date: n.date,
-      title: vs.length === 1 && vs[0].title ? "レッスン動画「" + vs[0].title + "」を追加しました" : "レッスン動画を" + vs.length + "本追加しました",
+      title: vs.length === 1 ? (vs[0].title ? "レッスン動画「" + vs[0].title + "」を追加しました" : "レッスン動画を追加しました") : "レッスン動画を" + vs.length + "本追加しました",
       body: (vs.length > 1 ? vs.map((v) => "- " + (v.title || "レッスン動画")).join("\n") + "\n\n" : "") +
         "マイレッスンの「レッスン動画」からご覧いただけます。",
       link: { href: "#my", jump: "my-videos-head", label: "レッスン動画を見る →" },
