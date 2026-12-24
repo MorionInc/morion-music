@@ -1443,7 +1443,7 @@ const LINKS = {
   .les .prev{flex:1 0 100%;font-size:.82rem;color:#5c564c;background:var(--green-light);border-radius:8px;padding:6px 10px;margin-top:4px;white-space:pre-wrap}
   .les .prev b{display:block;color:var(--green-dark);font-size:.76rem}
   /* 管理ページの項目の切り替え */
-  .adm-menu{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin:0 0 22px}
+  .adm-menu{display:grid;grid-template-columns:repeat(8,1fr);gap:8px;margin:0 0 22px}
   .adm-menu button{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 4px 10px;min-height:68px;
     background:var(--paper);border:1px solid var(--line);border-radius:14px;cursor:pointer;font-family:inherit;font-size:.78rem;font-weight:700;color:var(--green-dark);white-space:nowrap;line-height:1.3;text-align:center}
   .adm-menu button span{flex:1;display:flex;align-items:center}
@@ -1455,6 +1455,22 @@ const LINKS = {
   .adm-menu .n.alert{background:#c0392b}
   .adm-menu .n:empty{display:none}
   .adm-pane[hidden]{display:none}
+  .ac-nav{display:flex;align-items:center;justify-content:center;gap:14px;margin:0 0 16px}
+  .ac-nav b{font-size:1.05rem;min-width:8.5em;text-align:center}
+  .ac-nav button{width:40px;height:40px;border-radius:999px;border:1px solid var(--line);background:#fff;font-size:1.1rem;color:var(--green);cursor:pointer}
+  .ac-nav button:disabled{opacity:.3;cursor:default}
+  .ac-sum{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 18px}
+  .ac-sum div{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 8px;text-align:center}
+  .ac-sum span{display:block;font-size:.76rem;color:#5c564c}
+  .ac-sum b{display:block;font-size:1.45rem;color:var(--green);line-height:1.4}
+  .ac-sum b small{font-size:.78rem;margin-left:2px;color:#5c564c;font-weight:400}
+  .ac-list{background:#fff;border:1px solid var(--line);border-radius:12px;padding:6px 14px}
+  .ac-row{display:grid;grid-template-columns:8.4em 1fr 3.5em;align-items:center;gap:10px;padding:9px 0;font-size:.88rem}
+  .ac-row > span:first-child{white-space:nowrap}
+  .ac-row + .ac-row{border-top:1px solid var(--line)}
+  .ac-bar{height:10px;border-radius:999px;background:#efe9dd;overflow:hidden}
+  .ac-bar i{display:block;height:100%;border-radius:999px;background:var(--green)}
+  .ac-row em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
   .adm-pane > .sec-head:first-child{margin-top:0}
   /* レッスンの記録（管理者だけに表示） */
   .memo-box{background:#f6f3ec;border:1px solid var(--line);border-radius:12px;padding:14px 14px 12px;margin-bottom:20px}
@@ -2035,7 +2051,7 @@ const LINKS = {
     <div id="my-lessons"></div>
     <h3 class="sec-head" id="my-req-head">レッスン日程のご希望</h3>
     <div id="my-request"></div>
-    <h3 class="sec-head">レッスン動画</h3>
+    <h3 class="sec-head" id="my-videos-head">レッスン動画</h3>
     <div id="my-videos"></div>
   </section>
 
@@ -2066,6 +2082,7 @@ const LINKS = {
       <button type="button" data-pane="fees"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M8.8 7.5l3.2 4.3 3.2-4.3M12 11.8V17M9.3 12.6h5.4M9.3 15h5.4"/></svg><span>月謝</span></button>
       <button type="button" data-pane="studio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4.5A1.5 1.5 0 0 1 6.5 3h11A1.5 1.5 0 0 1 19 4.5V21M3 21h18"/><circle cx="15" cy="12.5" r="1"/></svg><span>スタジオ<br>レンタル</span><i class="n alert" id="am-st"></i></button>
       <button type="button" data-pane="members"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3.2"/><path d="M3 19.5a6 6 0 0 1 12 0"/><circle cx="17" cy="9.5" r="2.4"/><path d="M15.8 14.3a4.6 4.6 0 0 1 5.2 5.2"/></svg><span>会員</span></button>
+      <button type="button" data-pane="access"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20.5h16"/><path d="M6.5 17v-5M10.5 17V7M14.5 17v-7M18.5 17V4"/></svg><span>アクセス</span></button>
     </nav>
 
     <div class="adm-pane" data-pane="lessons">
@@ -2134,6 +2151,12 @@ const LINKS = {
       <button class="btn" type="submit">会員を追加</button>
     </form>
     <div id="admin-list"></div>
+    </div>
+
+    <div class="adm-pane" data-pane="access">
+    <h3 class="sec-head">アクセスの集計</h3>
+    <p class="adm-note">会員の皆さまがサロンを開いた回数と、画面ごとの表示回数を月ごとにまとめています。管理者の操作と「この会員の画面を見る」の間は数えません。どの会員がどの画面を見たかは記録していません。</p>
+    <div class="adm-sec" id="admin-access"></div>
     </div>
   </section>
 
@@ -2447,7 +2470,8 @@ window.SalonApp = {
     applyHeader();
     renderMy();
     renderRequest();
-    if (next.status === "member") loadStudio();
+    renderAnnouncements();                  /* 会員ごとのお知らせ（レッスン動画の追加）を入れ直す */
+    if (next.status === "member") { loadStudio(); checkLessonVideos(); }
     if (next.isAdmin) loadAdmin();
     route();
   },
@@ -2504,6 +2528,165 @@ function renderMy(){
   $("#home-myvideo").innerHTML = pid
     ? accRow({ title: "レッスン動画", sub: "ご自身のレッスンの記録", body: playlistEmbed(pid) })
     : miniSoon("レッスン動画は公開後に表示されます。");
+}
+
+/* ========================= アクセスの集計 =========================
+  会員がサロンを開いた回数と、画面ごとの表示回数を月ごとに数える。
+  stats/{YYYY-MM} = { visits: 開いた回数, users: 利用した会員の人数, views: { 画面: 表示回数 } }
+  ・誰が何を見たかは残さない（数だけを足す）。
+  ・「利用した会員の人数」は、会員ごとに「最後に数えた月」（members/{メール}.visitMonth）だけを持ち、
+    その月の初めての利用のときに1人足す。
+  ・管理者、管理者の「この会員の画面を見る」の間は数えない。
+  ・同じ画面を続けて表示し直したとき（画面の描き直し）は数えない。
+==================================================================== */
+const ACCESS_PAGES = [["home","ホーム"],["my","マイレッスン"],["studio","スタジオレンタル"],["info","お知らせ"],["schedule","開講予定"],
+  ["videos","動画"],["news","音楽ニュース"],["lives","出演情報"],["community","交流"]];
+let VIEW_LAST = "", VISIT_DONE = "";
+function countView(page){
+  if (PREVIEW || SESSION.status !== "member" || SESSION.isAdmin || !SESSION.member) { VIEW_LAST = ""; return; }
+  if (!ACCESS_PAGES.some((x) => x[0] === page)) return;
+  const key = SESSION.email + "|" + page;
+  if (VIEW_LAST === key) return;
+  VIEW_LAST = key;
+  const ym = iso(new Date()).slice(0, 7);
+  const first = VISIT_DONE !== SESSION.email;               /* この画面を開いてから最初の1回 */
+  VISIT_DONE = SESSION.email;
+  const newUser = first && SESSION.member.visitMonth !== ym;  /* この月に初めての利用 */
+  if (newUser) SESSION.member.visitMonth = ym;
+  const b = backend();
+  if (b && b.countView) b.countView(ym, page, first, newUser).catch(() => { /* 数えられなくても、会員の操作は止めない */ });
+}
+let ACCESS_YM = "";
+async function loadAccess(){
+  if (!SESSION.isAdmin) return;
+  const now = iso(new Date()).slice(0, 7);
+  if (!ACCESS_YM) ACCESS_YM = now;
+  const box = $("#admin-access");
+  const ym = ACCESS_YM;
+  box.innerHTML = miniSoon("読み込み中です。");
+  let st;
+  try { st = await backend().getStats(ym); }
+  catch (err) { box.innerHTML = miniSoon("集計を読み込めませんでした。Firebaseの設定（読み書きの決まり）の更新が済んでいるか確認してください。"); return; }
+  if (ym !== ACCESS_YM) return;
+  const [y, mo] = ym.split("-").map(Number);
+  const nav = '<div class="ac-nav"><button type="button" data-ac="-1" aria-label="前の月">‹</button><b>' + y + "年" + mo + "月</b>" +
+    '<button type="button" data-ac="1" aria-label="次の月"' + (ym >= now ? " disabled" : "") + ">›</button></div>";
+  if (!st) { box.innerHTML = nav + miniSoon("この月の記録はありません。"); return; }
+  const views = st.views || {};
+  const rows = ACCESS_PAGES.map(([k, label]) => ({ label, n: Number(views[k]) || 0 })).sort((a, b) => b.n - a.n);
+  const total = rows.reduce((t, r) => t + r.n, 0), max = Math.max(1, ...rows.map((r) => r.n));
+  box.innerHTML = nav +
+    '<div class="ac-sum">' +
+      "<div><span>利用した会員</span><b>" + (Number(st.users) || 0) + "<small>人</small></b></div>" +
+      "<div><span>開いた回数</span><b>" + (Number(st.visits) || 0) + "<small>回</small></b></div>" +
+      "<div><span>画面の表示</span><b>" + total + "<small>回</small></b></div>" +
+    "</div>" +
+    '<div class="ac-list">' + rows.map((r) =>
+      '<div class="ac-row"><span>' + esc(r.label) + '</span><span class="ac-bar"><i style="width:' + (r.n / max * 100).toFixed(1) + '%"></i></span><em>' + r.n + "回</em></div>"
+    ).join("") + "</div>";
+}
+$("#admin-access").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-ac]");
+  if (!b || b.disabled) return;
+  const [y, m] = ACCESS_YM.split("-").map(Number);
+  const d = new Date(y, m - 1 + Number(b.dataset.ac), 1);
+  ACCESS_YM = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+  loadAccess();
+});
+
+/* ===================== レッスン動画の追加のお知らせ =====================
+  会員ご本人がサロンを開いたときに、その方の再生リストの中身を YouTube から読み取り、
+  まだ記録にない動画があれば、その方のお知らせにだけ「レッスン動画を追加しました」を出す。
+  記録は members/{メールアドレス}.videoLog に保存する。
+    { pid: 再生リストのID, seen: [これまでに見つけた動画ID], news: [{ date, videos:[{id,title}] }] }
+  ・初めて読み取ったとき、再生リストを差し替えたときは、記録だけしてお知らせは出さない
+    （すでに入っている動画をまとめて「追加しました」と出さないため）。
+  ・読み取りに失敗したときは何もしない（次に開いたときにもう一度確かめる）。
+  ・管理者の「この会員の画面を見る」の間は読み取らない。
+==================================================================== */
+let YT_API = null;
+function ytApi(){
+  if (window.YT && window.YT.Player) return Promise.resolve(window.YT);
+  if (YT_API) return YT_API;
+  YT_API = new Promise((resolve, reject) => {
+    const prev = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = () => { if (prev) prev(); resolve(window.YT); };
+    const s = document.createElement("script");
+    s.src = "https://www.youtube.com/iframe_api";
+    s.onerror = () => { YT_API = null; reject(new Error("YouTubeを読み込めませんでした")); };
+    document.head.appendChild(s);
+  });
+  return YT_API;
+}
+/* 再生リストに入っている動画IDの一覧（画面の外に見えないプレーヤーを置いて読み取る） */
+function playlistVideoIds(pid){
+  return ytApi().then((YT) => new Promise((resolve, reject) => {
+    const box = document.createElement("div");
+    box.setAttribute("aria-hidden", "true");
+    box.inert = true;
+    box.style.cssText = "position:fixed;left:-10000px;top:0;width:320px;height:180px;overflow:hidden;pointer-events:none";
+    const slot = document.createElement("div");
+    box.appendChild(slot);
+    document.body.appendChild(box);
+    let player = null, poll = 0, done = false;
+    const finish = (ids) => {
+      if (done) return;
+      done = true; clearInterval(poll); clearTimeout(limit);
+      try { player && player.destroy(); } catch (e) {}
+      box.remove();
+      ids ? resolve(ids) : reject(new Error("再生リストを読み取れませんでした"));
+    };
+    const limit = setTimeout(() => finish(null), 15000);
+    player = new YT.Player(slot, {
+      host: "https://www.youtube-nocookie.com", width: 320, height: 180,
+      playerVars: { listType: "playlist", list: pid, autoplay: 0, mute: 1, rel: 0 },
+      events: {
+        onReady: () => {
+          poll = setInterval(() => {
+            const l = player.getPlaylist && player.getPlaylist();
+            if (l && l.length) finish(l.filter((id) => /^[A-Za-z0-9_-]{11}$/.test(id)));
+          }, 300);
+        },
+        onError: () => finish(null),
+      },
+    });
+  }));
+}
+/* 動画の題名（読み取れなければ空） */
+function ytTitle(id){
+  return fetch("https://www.youtube.com/oembed?format=json&url=" + encodeURIComponent("https://www.youtube.com/watch?v=" + id))
+    .then((r) => (r.ok ? r.json() : null)).then((j) => (j && j.title) || "").catch(() => "");
+}
+let VLOG_CHECKED = "";   /* この画面で確かめ終えた「会員｜再生リスト」（同じものを何度も読み取らない） */
+async function checkLessonVideos(){
+  if (PREVIEW || SESSION.status !== "member" || !SESSION.member) return;
+  const email = SESSION.email, m = SESSION.member, pid = playlistIdOf(m.playlistId);
+  const key = email + "|" + pid;
+  if (!pid || VLOG_CHECKED === key) return;
+  VLOG_CHECKED = key;
+  let ids;
+  try { ids = await playlistVideoIds(pid); } catch (e) { VLOG_CHECKED = ""; return; }
+  if (PREVIEW || SESSION.email !== email) return;
+
+  const log = m.videoLog || {};
+  const same = log.pid === pid;
+  const seen = same ? (log.seen || []) : [];
+  const fresh = same ? ids.filter((id) => !seen.includes(id)) : [];
+  if (same && !fresh.length) return;                     /* 変わりなし */
+
+  const day = iso(today), from = iso(new Date(today.getTime() - AUTO_ANN_DAYS * MS_DAY));
+  const news = (same ? (log.news || []) : []).filter((n) => n && n.date >= from).map((n) => ({ date: n.date, videos: (n.videos || []).slice() }));
+  if (fresh.length) {
+    const titles = await Promise.all(fresh.map(ytTitle));
+    const add = fresh.map((id, i) => ({ id, title: titles[i] }));
+    const cur = news.find((n) => n.date === day);
+    if (cur) cur.videos = cur.videos.concat(add); else news.push({ date: day, videos: add });
+  }
+  const next = { pid, seen: [...new Set(seen.concat(ids))], news };
+  try { await backend().saveVideoLog(next); } catch (e) { /* 保存できなくても、この画面ではお知らせを出す */ }
+  if (PREVIEW || SESSION.email !== email) return;
+  m.videoLog = next;
+  if (fresh.length) renderAnnouncements();
 }
 
 /* ========================= 教室への通知 =========================
@@ -3073,7 +3256,7 @@ document.addEventListener("click", async (e) => {
 let ADMIN_MEMBERS = [];
 
 /* 管理ページは、上のボタンで項目を切り替えて1項目ずつ表示する。最後に開いた項目を覚えておく */
-const ADM_PANES = ["lessons", "records", "absences", "requests", "fees", "studio", "members"];
+const ADM_PANES = ["lessons", "records", "absences", "requests", "fees", "studio", "members", "access"];
 let ADM_PANE = (() => {
   try { const v = localStorage.getItem("salon-admin-pane"); return ADM_PANES.includes(v) ? v : "lessons"; }
   catch (e) { return "lessons"; }
@@ -3086,6 +3269,7 @@ function showAdmPane(p, jump){
     const on = b.dataset.pane === p;
     b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false");
   });
+  if (p === "access") loadAccess();
   /* 下までスクロールしていたときは、切り替えた項目の頭が見える位置に戻す */
   if (!$("#page-admin").classList.contains("show")) return;
   const top = $("#adm-menu").getBoundingClientRect().top + window.scrollY - 76;
@@ -3239,6 +3423,7 @@ function renderAdmin(openEmail){
 }
 async function loadAdmin(){
   if (!SESSION.isAdmin) return;
+  if (ADM_PANE === "access") loadAccess();   /* 最後に開いていたのがアクセスの集計なら、それも読み込む */
   $("#admin-list").innerHTML = miniSoon("読み込み中です。");
   try { ADMIN_MEMBERS = await backend().listMembers(); }
   catch (err) { $("#admin-list").innerHTML = miniSoon("会員の一覧を読み込めませんでした。" + (err.message || "")); return; }
@@ -4024,7 +4209,8 @@ function annRow(a, open){
    ① 毎月1日：翌々月のレッスン日程の申請のお願い（その月のぶんだけ表示）
    ② 新着動画：動画が取り込まれた日（VIDEOS の added）ごとに1件
    ③ 出演予定の更新：出演情報を追加した日（LIVES の added）ごとに1件
-   ②③は、AUTO_ANN_DAYS 日を過ぎると自動で消える。 */
+   ④ レッスン動画の追加：その会員の再生リストに新しい動画を見つけた日ごとに1件（ご本人だけに表示）
+   ②③④は、AUTO_ANN_DAYS 日を過ぎると自動で消える。 */
 const AUTO_ANN_SINCE = "2026-11-28";   /* この日より前に追加された動画・出演予定は、お知らせにしない */
 const AUTO_ANN_DAYS = 60;
 function autoAnnouncements(){
@@ -4065,6 +4251,21 @@ function autoAnnouncements(){
       .map((ym) => Number(ym.slice(5)) + "月").join("・") + "の出演情報を更新しました。",
     link: { href: "#lives", label: "出演情報を見る →" },
   }));
+  /* ④ レッスン動画の追加（ログイン中の会員ご本人の分だけ。記録は checkLessonVideos が書く） */
+  const vm = SESSION.status === "member" ? SESSION.member : null;
+  const vpid = vm ? playlistIdOf(vm.playlistId) : "";
+  const vlog = vm && vm.videoLog;
+  if (vpid && vlog && vlog.pid === vpid) (vlog.news || []).forEach((n) => {
+    const vs = (n && n.videos) || [];
+    if (!vs.length || !inRange(n.date)) return;
+    out.push({
+      date: n.date,
+      title: vs.length === 1 && vs[0].title ? "レッスン動画「" + vs[0].title + "」を追加しました" : "レッスン動画を" + vs.length + "本追加しました",
+      body: (vs.length > 1 ? vs.map((v) => "- " + (v.title || "レッスン動画")).join("\n") + "\n\n" : "") +
+        "マイレッスンの「レッスン動画」からご覧いただけます。",
+      link: { href: "#my", jump: "my-videos-head", label: "レッスン動画を見る →" },
+    });
+  });
   return out;
 }
 function renderAnnouncements(){
@@ -4356,7 +4557,7 @@ function startPreview(email){
   $("#pv-name").textContent = nameOf(m);
   $("#pv-bar").hidden = false;
   applyHeader();
-  renderMy(); renderRequest(); renderStudio();
+  renderMy(); renderRequest(); renderStudio(); renderAnnouncements();
   history.pushState(null, "", "#home");
   route();
 }
@@ -4369,7 +4570,7 @@ function clearPreview(){
   document.body.classList.remove("pv");
   $("#pv-bar").hidden = true;
   applyHeader();
-  renderMy(); renderRequest(); renderStudio();
+  renderMy(); renderRequest(); renderStudio(); renderAnnouncements();
   return email;
 }
 /* プレビューを終えて、管理ページのその会員の欄に戻る */
@@ -4417,6 +4618,7 @@ function route(){
   if (page === "my" && !(SESSION.status === "member" && SESSION.member)) page = "home";
   if (page === "admin" && !SESSION.isAdmin) page = "home";
   PAGES.forEach((p) => $("#page-" + p).classList.toggle("show", p === page));
+  countView(page);
   $$("#nav a").forEach((a) => a.classList.toggle("active", a.getAttribute("href") === "#" + page));
   const el = $("#nav a.active");
   if (el) el.scrollIntoView({ block: "nearest", inline: "nearest" });
@@ -4637,7 +4839,7 @@ import {
   sendEmailVerification, sendPasswordResetEmail, signOut, reload,
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
-  getFirestore, doc, getDoc, getDocs, setDoc, updateDoc, addDoc, deleteDoc, deleteField, collection, collectionGroup, writeBatch, FieldPath,
+  getFirestore, doc, getDoc, getDocs, setDoc, updateDoc, addDoc, deleteDoc, deleteField, collection, collectionGroup, writeBatch, FieldPath, increment,
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-lite.js";
 
 if (window.SalonBackend) {
@@ -4747,6 +4949,11 @@ if (window.SalonBackend) {
       return w.commit();
     },
     /* 管理者だけのメモ（レッスンの記録・月謝の受け取り）。会員ご本人は読めない場所 adminNotes に置く */
+    /* アクセスの集計（管理者だけが読める）。記録がない月は null */
+    getStats: async (ym) => {
+      const snap = await getDoc(doc(db, "stats", ym));
+      return snap.exists() ? snap.data() : null;
+    },
     listNotes: async () => {
       const snap = await getDocs(collection(db, "adminNotes"));
       const out = {};
@@ -4784,6 +4991,17 @@ if (window.SalonBackend) {
     /* 駐車場を使わない日（parkingOff）。ご本人が切り替える */
     setParkingOff:   (date, data) => wrap(updateDoc(myDoc(), new FieldPath("parkingOff", date), data)),
     clearParkingOff: (date) => wrap(updateDoc(myDoc(), new FieldPath("parkingOff", date), deleteField())),
+    /* レッスン動画の追加のお知らせの記録（videoLog）。ご本人が開いたときに書く */
+    saveVideoLog:    (log) => wrap(updateDoc(myDoc(), { videoLog: log })),
+    /* アクセスの集計（数を足すだけ）。その月に初めての利用なら、会員の「最後に数えた月」も書く */
+    countView: (ym, page, visit, newUser) => {
+      const w = writeBatch(db);
+      const data = { views: { [page]: increment(1) } };
+      if (visit) data.visits = increment(1);
+      if (newUser) { data.users = increment(1); w.update(myDoc(), { visitMonth: ym }); }
+      w.set(doc(db, "stats", ym), data, { merge: true });
+      return w.commit();
+    },
     listStudio: async () => {
       const snap = await getDocs(collection(db, "studio"));
       return snap.docs.map((d) => Object.assign({ id: d.id }, d.data()));
