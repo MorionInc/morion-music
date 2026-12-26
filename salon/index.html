@@ -2664,22 +2664,27 @@ function ytTitle(id){
   return fetch("https://www.youtube.com/oembed?format=json&url=" + encodeURIComponent("https://www.youtube.com/watch?v=" + id))
     .then((r) => (r.ok ? r.json() : null)).then((j) => (j && j.title) || "").catch(() => "");
 }
-/* 一度だけのお知らせ（2026-12-24）：この日に動画を追加した会員に、まだ開いていなくても
-   「レッスン動画を追加しました」を出す。お名前はそのまま書かず、暗号化した形で照合する。
-   ご本人が開いたときに1回だけ記録され（videoLog.once）、二度は出ない。until を過ぎたら何もしない。 */
-const VIDEO_NOTICE_ONCE = { id: "2026-12-24", date: "2026-12-24", until: "2027-01-31", lens: [2, 4],
-  keys: ["7b0b668b10e231c8ff022c1a07e8be2a9026b54b3a6424b806703d27611bfdb8","04707ec09cb0217ca734a98223537ab94f1f65a4c5a305de1793a8db7889122d","0e9a562cdebb6409f7eccaeaf1ebbffa03eff4f1ddd3f082a2956eda95ad18cc","49bd762202ea3e6dc1d83f0280ae75fd922c419f19c715d02f92ac8536342fd1"] };
-async function isOnceTarget(m){
-  const o = VIDEO_NOTICE_ONCE;
-  if (iso(today) > o.until || !(window.crypto && crypto.subtle)) return false;
+/* 一度だけのお知らせ：その日に動画を追加した会員に、まだ開いていなくても
+   「レッスン動画を追加しました」を出す。お名前はそのまま書かず、暗号化した形で照合する
+   （お名前の先頭 lens 文字）。ご本人が開いたときに1回だけ記録され（videoLog.once）、二度は出ない。
+   until を過ぎたものは何もしない。 */
+const VIDEO_NOTICE_ONCE = [
+  { id: "2026-12-24", date: "2026-12-24", until: "2027-01-31", lens: [2, 4], keys: ["7b0b668b10e231c8ff022c1a07e8be2a9026b54b3a6424b806703d27611bfdb8","04707ec09cb0217ca734a98223537ab94f1f65a4c5a305de1793a8db7889122d","0e9a562cdebb6409f7eccaeaf1ebbffa03eff4f1ddd3f082a2956eda95ad18cc","49bd762202ea3e6dc1d83f0280ae75fd922c419f19c715d02f92ac8536342fd1"] },
+  { id: "2026-12-26", date: "2026-12-26", until: "2027-02-02", lens: [4], keys: ["5d79ef5de34b5c4f73f6f4619c75a9bc3ab0af1cadd3a87c5a11d821339e3f98","f7baca11032bb9623a4be807f70732c1cd15d1dc23b6c658e143c338e4169fd7"] },
+];
+async function onceTarget(m, done){
+  if (!(window.crypto && crypto.subtle)) return null;
   const name = String(m.name || "").replace(/[\s\u3000]/g, "");
-  for (const len of o.lens) {
-    if (name.length < len) continue;
-    const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("morion-salon:" + name.slice(0, len)));
-    const hex = [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
-    if (o.keys.includes(hex)) return true;
+  for (const o of VIDEO_NOTICE_ONCE) {
+    if (done.includes(o.id) || iso(today) > o.until) continue;
+    for (const len of o.lens) {
+      if (name.length < len) continue;
+      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("morion-salon:" + name.slice(0, len)));
+      const hex = [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+      if (o.keys.includes(hex)) return o;
+    }
   }
-  return false;
+  return null;
 }
 let VLOG_CHECKED = "";   /* この画面で確かめ終えた「会員｜再生リスト」（同じものを何度も読み取らない） */
 async function checkLessonVideos(){
@@ -2696,7 +2701,8 @@ async function checkLessonVideos(){
   const same = log.pid === pid;
   const seen = same ? (log.seen || []) : [];
   const fresh = same ? ids.filter((id) => !seen.includes(id)) : [];
-  const forced = log.once !== VIDEO_NOTICE_ONCE.id && await isOnceTarget(m);
+  const done = [].concat(log.once || []);                /* 出し終えた一度だけのお知らせ */
+  const forced = await onceTarget(m, done);
   if (same && !fresh.length && !forced) return;          /* 変わりなし */
 
   const day = iso(today), from = iso(new Date(today.getTime() - AUTO_ANN_DAYS * MS_DAY));
@@ -2704,12 +2710,14 @@ async function checkLessonVideos(){
   if (fresh.length) {
     const titles = await Promise.all(fresh.map(ytTitle));
     const add = fresh.map((id, i) => ({ id, title: titles[i] }));
-    const cur = news.find((n) => n.date === day);
-    if (cur) cur.videos = cur.videos.concat(add); else news.push({ date: day, videos: add });
+    const d = forced ? forced.date : day;                  /* 一度だけのお知らせの対象なら、その日付にまとめる */
+    const cur = news.find((n) => n.date === d);
+    if (cur) cur.videos = cur.videos.concat(add); else news.push({ date: d, videos: add });
   }
-  if (forced && !news.some((n) => n.date === VIDEO_NOTICE_ONCE.date)) news.push({ date: VIDEO_NOTICE_ONCE.date, videos: [{ id: "", title: "" }] });
+  if (forced && !news.some((n) => n.date === forced.date)) news.push({ date: forced.date, videos: [{ id: "", title: "" }] });
   const next = { pid, seen: [...new Set(seen.concat(ids))], news };
-  if (forced || log.once) next.once = forced ? VIDEO_NOTICE_ONCE.id : log.once;
+  const doneNext = forced ? done.concat(forced.id) : done;
+  if (doneNext.length) next.once = doneNext;
   try { await backend().saveVideoLog(next); } catch (e) { /* 保存できなくても、この画面ではお知らせを出す */ }
   if (PREVIEW || SESSION.email !== email) return;
   m.videoLog = next;
