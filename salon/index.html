@@ -2701,6 +2701,38 @@ async function onceTarget(m, done){
   }
   return null;
 }
+/* 動画の投稿日（YouTube の公開日）と題名。YouTube Data API（Firebase と同じキー）で読む。
+   読めなかった動画は入らない（その動画は見つけた日のお知らせにする）。 */
+async function ytInfo(ids){
+  const out = {};
+  for (let i = 0; i < ids.length; i += 50) {
+    try {
+      const r = await fetch("https://www.googleapis.com/youtube/v3/videos?part=snippet&fields=items(id,snippet(publishedAt,title))&id=" +
+        ids.slice(i, i + 50).join(",") + "&key=" + encodeURIComponent(FIREBASE_CONFIG.apiKey));
+      if (!r.ok) continue;
+      const j = await r.json();
+      (j.items || []).forEach((it) => {
+        const sn = it.snippet || {}, t = new Date(sn.publishedAt);
+        out[it.id] = { date: isNaN(t) ? "" : iso(t), title: sn.title || "" };
+      });
+    } catch (e) { /* 読めなくても続ける */ }
+  }
+  return out;
+}
+/* 新しく見つけた動画を、投稿日ごとのお知らせに入れる（投稿日が分からなければ fallback の日） */
+async function addFreshToNews(news, fresh, fallback){
+  if (!fresh.length) return;
+  const info = await ytInfo(fresh);
+  const need = fresh.filter((id) => !(info[id] && info[id].title));
+  const titles = await Promise.all(need.map(ytTitle));
+  need.forEach((id, i) => { info[id] = Object.assign({ date: "" }, info[id], { title: titles[i] }); });
+  fresh.forEach((id) => {
+    const d = (info[id] && info[id].date) || fallback;
+    let n = news.find((x) => x.date === d);
+    if (!n) { n = { date: d, videos: [] }; news.push(n); }
+    n.videos = n.videos.filter((v) => v.id).concat([{ id, title: (info[id] && info[id].title) || "" }]);
+  });
+}
 let VLOG_CHECKED = "";   /* この画面で確かめ終えた「会員｜再生リスト」（同じものを何度も読み取らない） */
 async function checkLessonVideos(){
   if (PREVIEW || SESSION.status !== "member" || !SESSION.member) return;
@@ -2722,15 +2754,9 @@ async function checkLessonVideos(){
 
   const day = iso(today), from = iso(new Date(today.getTime() - AUTO_ANN_DAYS * MS_DAY));
   const news = (same ? (log.news || []) : []).filter((n) => n && n.date >= from).map((n) => ({ date: n.date, videos: (n.videos || []).slice() }));
-  if (fresh.length) {
-    const titles = await Promise.all(fresh.map(ytTitle));
-    const add = fresh.map((id, i) => ({ id, title: titles[i] }));
-    const d = forced ? forced.date : day;                  /* 一度だけのお知らせの対象なら、その日付にまとめる */
-    const cur = news.find((n) => n.date === d);
-    if (cur) cur.videos = cur.videos.concat(add); else news.push({ date: d, videos: add });
-  }
+  await addFreshToNews(news, fresh, forced ? forced.date : day);   /* お知らせの日付は動画の投稿日 */
   if (forced && !news.some((n) => n.date === forced.date)) news.push({ date: forced.date, videos: [{ id: "", title: "" }] });
-  const next = { pid, seen: [...new Set(seen.concat(ids))], news };
+  const next = { pid, seen: [...new Set(seen.concat(ids))], news: news.filter((n) => n.date >= from) };
   const doneNext = forced ? done.concat(forced.id) : done;
   if (doneNext.length) next.once = doneNext;
   try { await backend().saveVideoLog(next); } catch (e) { /* 保存できなくても、この画面ではお知らせを出す */ }
@@ -3616,13 +3642,12 @@ $("#admin-list").addEventListener("click", async (e) => {
     const same = log.pid === pid;
     const seen = same ? (log.seen || []) : [];
     const fresh = same ? ids.filter((id) => !seen.includes(id)) : [];
-    const titles = await Promise.all(fresh.map(ytTitle));
     const from = iso(new Date(today.getTime() - AUTO_ANN_DAYS * MS_DAY));
-    const news = (same ? (log.news || []) : []).filter((n) => n && n.date >= from && n.date !== day);
-    const todays = ((same ? (log.news || []) : []).find((n) => n && n.date === day) || { videos: [] }).videos || [];
-    const videos = todays.concat(fresh.map((id, i) => ({ id, title: titles[i] })));
-    news.push({ date: day, videos: videos.length ? videos : [{ id: "", title: "" }] });
-    const next = { pid, seen: [...new Set(seen.concat(ids))], news };
+    const news = (same ? (log.news || []) : []).filter((n) => n && n.date >= from).map((n) => ({ date: n.date, videos: (n.videos || []).slice() }));
+    /* まだお知らせしていない動画があれば、その投稿日のお知らせにする。なければ今日の日付で「追加しました」とだけ出す */
+    if (fresh.length) await addFreshToNews(news, fresh, day);
+    else if (!news.some((n) => n.date === day)) news.push({ date: day, videos: [{ id: "", title: "" }] });
+    const next = { pid, seen: [...new Set(seen.concat(ids))], news: news.filter((n) => n.date >= from) };
     try {
       await backend().saveMember(email, { videoLog: next });
       m.videoLog = next;
