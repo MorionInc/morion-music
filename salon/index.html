@@ -4334,14 +4334,18 @@ function autoAnnouncements(){
   }));
   /* ③ 出演予定の更新 */
   const ls = group(LIVES);
-  Object.keys(ls).forEach((d) => out.push({
-    date: d,
-    title: "出演予定を更新しました",
-    /* 内容は出演情報のページで見られるので、本文は「〇月の出演情報を更新しました。」だけにする */
-    body: [...new Set(ls[d].map((e) => e.date.slice(0, 7)).sort())]
-      .map((ym) => Number(ym.slice(5)) + "月").join("・") + "の出演情報を更新しました。",
-    link: { href: "#lives", label: "出演情報を見る →" },
-  }));
+  Object.keys(ls).forEach((d) => {
+    /* 追加した公演の月（例「1月」「12月・1月」） */
+    const months = [...new Set(ls[d].map((e) => e.date.slice(0, 7)).sort())]
+      .map((ym) => Number(ym.slice(5)) + "月").join("・");
+    out.push({
+      date: d,
+      title: months + "の出演予定を更新しました",
+      /* 内容は出演情報のページで見られるので、本文は「〇月の出演情報を更新しました。」だけにする */
+      body: months + "の出演情報を更新しました。",
+      link: { href: "#lives", label: "出演情報を見る →" },
+    });
+  });
   /* ④ レッスン動画の追加（ログイン中の会員ご本人の分だけ。記録は checkLessonVideos が書く） */
   const vm = SESSION.status === "member" ? SESSION.member : null;
   const vpid = vm ? playlistIdOf(vm.playlistId) : "";
